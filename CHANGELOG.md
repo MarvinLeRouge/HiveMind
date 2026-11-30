@@ -153,6 +153,8 @@ Generated automatically from Conventional Commits history.
 - **deps:** Bump vue from 3.5.45 to 3.5.46 in the vue group
 - **deps-dev:** Bump lint-staged from 15.5.2 to 17.6.2
 - **deps-dev:** Bump jsdom from 26.1.0 to 31.0.1
+- **changelog:** Update CHANGELOG.md (#184)
+- **deps:** Bump the minor-and-patch group across 1 directory with 13 updates
 
 ### Documentation
 
