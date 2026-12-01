@@ -468,7 +468,8 @@ describe('PuzzleDetailPage', () => {
     vi.spyOn(attemptStore, 'fetchAll').mockResolvedValue();
     puzzleStore.current = {
       ...mockPuzzle,
-      coords: 'N 48° 51.500 E 002° 21.000',
+      lat: 48.858333,
+      lon: 2.35,
       difficulty: 3.0,
       terrain: 2.0,
       hint: 'Look under the stone',
@@ -947,6 +948,50 @@ describe('PuzzleDetailPage interactions', () => {
       spoiler: 'Under the rock',
     });
     expect(wrapper.find('form[aria-label="Edit puzzle"]').exists()).toBe(false);
+  });
+
+  it('prefills the position in the geocaching notation and omits it when unchanged', async () => {
+    const { wrapper, puzzleStore } = await mountPage();
+    puzzleStore.current = {
+      ...puzzleStore.current!,
+      lat: 48.858333,
+      lon: 2.35,
+    };
+    vi.spyOn(puzzleStore, 'update').mockResolvedValue();
+    await openEditForm(wrapper);
+
+    const input = wrapper.find('#edit-coords').element as HTMLInputElement;
+    expect(input.value).toBe('N 48° 51.500 E 002° 21.000');
+
+    await wrapper.find('form[aria-label="Edit puzzle"]').trigger('submit');
+    await flushPromises();
+
+    expect(puzzleStore.update).toHaveBeenCalledWith(
+      'col-1',
+      'pzl-1',
+      expect.not.objectContaining({ coords: expect.anything() }),
+    );
+  });
+
+  it('sends null when the position is cleared', async () => {
+    const { wrapper, puzzleStore } = await mountPage();
+    puzzleStore.current = {
+      ...puzzleStore.current!,
+      lat: 48.858333,
+      lon: 2.35,
+    };
+    vi.spyOn(puzzleStore, 'update').mockResolvedValue();
+    await openEditForm(wrapper);
+
+    await wrapper.find('#edit-coords').setValue('');
+    await wrapper.find('form[aria-label="Edit puzzle"]').trigger('submit');
+    await flushPromises();
+
+    expect(puzzleStore.update).toHaveBeenCalledWith(
+      'col-1',
+      'pzl-1',
+      expect.objectContaining({ coords: null }),
+    );
   });
 
   it('keeps the edit form open with an error when saving fails', async () => {

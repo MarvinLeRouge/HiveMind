@@ -81,7 +81,7 @@
 
 ## Section 6 - Géolocalisation
 
-- [ ] FEAT-001 - Coordonnées structurées : parser et formateur partagés (notations géocaching et décimale), colonnes lat/lon, migrer les coordonnées en texte libre puis supprimer la colonne
+- [x] FEAT-001 - Coordonnées structurées : parser (API) et formateur (web) pour les notations géocaching et décimale, colonnes lat/lon, migrer les coordonnées en texte libre puis supprimer la colonne (valeurs non convertibles conservées dans la description)
 - [ ] FEAT-002 - Coordonnées et templates : coordonnées facultatives par défaut (Generic et snapshots avec code GC migrés), un template qui active le code GC ne peut pas désactiver les coordonnées, un code GC rend les coordonnées obligatoires
 - [ ] FEAT-003 - Appliquer dans l'API chaque mode de champ du template (required présent, disabled refusé en écriture, ignoré à l'import)
 - [ ] FEAT-004 - Coordonnées finales avec un statut (none, pending, validated) : proposition d'un membre verrouillée tant qu'elle est en attente, validation, rejet ou saisie directe par le propriétaire

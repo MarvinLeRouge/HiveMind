@@ -27,7 +27,8 @@ export class GpxImportService {
       gcCode: wp.gcCode,
       difficulty: wp.difficulty,
       terrain: wp.terrain,
-      coords: wp.coords,
+      lat: wp.lat,
+      lon: wp.lon,
       hint: wp.hint,
     }));
 

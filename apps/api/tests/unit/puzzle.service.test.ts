@@ -38,7 +38,8 @@ function makePuzzle(overrides: Partial<PuzzleRow> = {}): PuzzleRow {
     gcCode: 'GC12345',
     difficulty: 3,
     terrain: 2,
-    coords: '48.0,2.0',
+    lat: 48,
+    lon: 2,
     hint: 'Look up',
     spoiler: 'Under the rock',
     customFields: { field1: 'val' },
@@ -98,6 +99,22 @@ describe('PuzzleService.list', () => {
     expect(result.hint).toBeUndefined();
     expect(result.difficulty).toBeDefined();
   });
+
+  it('returns lat/lon when coordinates are enabled and omits them when disabled', async () => {
+    const enabled = new PuzzleService(makeRepo());
+    const [withCoords] = await enabled.list(collectionId);
+    expect(withCoords).toMatchObject({ lat: 48, lon: 2 });
+
+    const puzzle = makePuzzle({
+      collection: { templateSnapshot: { ...allFlags, coordsMode: 'disabled' } },
+    });
+    const disabled = new PuzzleService(
+      makeRepo({ findAllByCollection: vi.fn().mockResolvedValue([puzzle]) }),
+    );
+    const [withoutCoords] = await disabled.list(collectionId);
+    expect(withoutCoords.lat).toBeUndefined();
+    expect(withoutCoords.lon).toBeUndefined();
+  });
 });
 
 // ── PuzzleService.getById ─────────────────────────────────────────────────────
@@ -141,6 +158,40 @@ describe('PuzzleService.create', () => {
         title: 'New Puzzle',
       }),
     );
+  });
+
+  it('stores coordinates text as lat/lon', async () => {
+    const repo = makeRepo();
+    const service = new PuzzleService(repo);
+
+    await service.create(collectionId, {
+      title: 'Cache',
+      coords: 'N 48° 51.500 E 002° 21.000',
+    });
+
+    const data = vi.mocked(repo.create).mock.calls[0]![0];
+    expect(data).toMatchObject({ lat: 48.858333, lon: 2.35 });
+    expect(data).not.toHaveProperty('coords');
+  });
+
+  it('ignores blank coordinates on create', async () => {
+    const repo = makeRepo();
+    const service = new PuzzleService(repo);
+
+    await service.create(collectionId, { title: 'Cache', coords: '  ' });
+
+    expect(vi.mocked(repo.create).mock.calls[0]![0]).not.toHaveProperty('lat');
+  });
+
+  it('throws 400 for invalid coordinates', async () => {
+    const service = new PuzzleService(makeRepo());
+
+    await expect(
+      service.create(collectionId, {
+        title: 'Cache',
+        coords: 'near the bridge',
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 });
 
@@ -186,6 +237,61 @@ describe('PuzzleService.update', () => {
     await expect(
       service.update(collectionId, puzzleId, { status: 'open' }),
     ).rejects.toMatchObject({ statusCode: 422 });
+  });
+
+  it('converts coordinates text to lat/lon on update', async () => {
+    const repo = makeRepo({
+      findById: vi.fn().mockResolvedValue(makePuzzle()),
+    });
+    const service = new PuzzleService(repo);
+
+    await service.update(collectionId, puzzleId, { coords: '45.5, 6.25' });
+
+    expect(repo.update).toHaveBeenCalledWith(puzzleId, {
+      lat: 45.5,
+      lon: 6.25,
+    });
+  });
+
+  it('clears the position when coords is null or blank', async () => {
+    const repo = makeRepo({
+      findById: vi.fn().mockResolvedValue(makePuzzle()),
+    });
+    const service = new PuzzleService(repo);
+
+    await service.update(collectionId, puzzleId, { coords: null });
+    await service.update(collectionId, puzzleId, { coords: '' });
+
+    expect(repo.update).toHaveBeenNthCalledWith(1, puzzleId, {
+      lat: null,
+      lon: null,
+    });
+    expect(repo.update).toHaveBeenNthCalledWith(2, puzzleId, {
+      lat: null,
+      lon: null,
+    });
+  });
+
+  it('leaves the position untouched when coords is absent', async () => {
+    const repo = makeRepo({
+      findById: vi.fn().mockResolvedValue(makePuzzle()),
+    });
+    const service = new PuzzleService(repo);
+
+    await service.update(collectionId, puzzleId, { title: 'Renamed' });
+
+    expect(repo.update).toHaveBeenCalledWith(puzzleId, { title: 'Renamed' });
+  });
+
+  it('throws 400 for invalid coordinates on update', async () => {
+    const repo = makeRepo({
+      findById: vi.fn().mockResolvedValue(makePuzzle()),
+    });
+    const service = new PuzzleService(repo);
+
+    await expect(
+      service.update(collectionId, puzzleId, { coords: '200, 2' }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 });
 

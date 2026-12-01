@@ -61,6 +61,25 @@ describe('CsvImportService.import', () => {
     expect(puzzles[0].terrain).toBe(1.5);
   });
 
+  it('parses the coords column into lat/lon and skips unparsable values', async () => {
+    const repo = makeRepo();
+    const service = new CsvImportService(repo);
+    const csv = `title,coords
+Cache A,N 48° 51.500 E 002° 21.000
+Cache B,somewhere`;
+
+    await service.import(collectionId, csv, {
+      title: 'title',
+      coords: 'coords',
+    });
+
+    const [[puzzles]] = (repo.createMany as ReturnType<typeof vi.fn>).mock
+      .calls;
+    expect(puzzles[0]).toMatchObject({ lat: 48.858333, lon: 2.35 });
+    expect(puzzles[0]).not.toHaveProperty('coords');
+    expect(puzzles[1]).not.toHaveProperty('lat');
+  });
+
   it('skips rows where the mapped title is empty', async () => {
     const csv = `name,code\n,GC11111\nCache B,GC22222`;
     const mapping = { name: 'title', code: 'gcCode' };

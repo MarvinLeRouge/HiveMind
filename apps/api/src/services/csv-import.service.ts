@@ -3,6 +3,7 @@ import type {
   PuzzleRepository,
   CreatePuzzleData,
 } from '../repositories/puzzle.repository.js';
+import { parseCoords } from '../lib/coords.js';
 
 /** Maps a CSV column name to a target puzzle field name. */
 export type ColumnMapping = Record<string, string>;
@@ -76,6 +77,9 @@ export class CsvImportService {
           if (fieldKey === 'difficulty' || fieldKey === 'terrain') {
             const n = parseFloat(raw);
             if (!isNaN(n)) puzzle[fieldKey] = n;
+          } else if (fieldKey === 'coords') {
+            // Unparsable coordinates are skipped, like non-numeric ratings
+            Object.assign(puzzle, parseCoords(raw));
           } else {
             puzzle[fieldKey] = raw;
           }

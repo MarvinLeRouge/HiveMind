@@ -116,6 +116,49 @@ describe('POST /collections/:id/puzzles', () => {
     expect(body.sortOrder).toBe(0);
   });
 
+  it('stores coordinates text as lat/lon and returns them', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/collections',
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: {
+        name: 'Geo Collection',
+        templateId: 'system-template-geocaching',
+      },
+    });
+    const collectionId = res.json().id;
+
+    const created = await app.inject({
+      method: 'POST',
+      url: `/collections/${collectionId}/puzzles`,
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { title: 'Cache', coords: 'N 48° 51.500 E 002° 21.000' },
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({ lat: 48.858333, lon: 2.35 });
+    expect(created.json()).not.toHaveProperty('coords');
+
+    const cleared = await app.inject({
+      method: 'PATCH',
+      url: `/collections/${collectionId}/puzzles/${created.json().id}`,
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { coords: null },
+    });
+    expect(cleared.json()).toMatchObject({ lat: null, lon: null });
+  });
+
+  it('returns 400 for invalid coordinates', async () => {
+    const collectionId = await createCollection(userToken);
+    const res = await app.inject({
+      method: 'POST',
+      url: `/collections/${collectionId}/puzzles`,
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { title: 'Cache', coords: 'near the bridge' },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().message).toMatch(/Invalid coordinates/);
+  });
+
   it('auto-increments sortOrder for subsequent puzzles', async () => {
     const collectionId = await createCollection(userToken);
     await createPuzzle(userToken, collectionId, 'Puzzle A');

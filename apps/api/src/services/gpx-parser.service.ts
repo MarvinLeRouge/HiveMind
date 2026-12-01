@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { parseCoords } from '../lib/coords.js';
 
 /** A single parsed waypoint ready to be inserted as a puzzle. */
 export interface ParsedWaypoint {
@@ -6,7 +7,8 @@ export interface ParsedWaypoint {
   gcCode?: string;
   difficulty?: number;
   terrain?: number;
-  coords?: string;
+  lat?: number;
+  lon?: number;
   hint?: string;
   sortOrder: number;
 }
@@ -80,9 +82,8 @@ export class GpxParserService {
         waypoint.gcCode = name;
       }
 
-      if (lat && lon) {
-        waypoint.coords = `${lat},${lon}`;
-      }
+      const position = lat && lon ? parseCoords(`${lat},${lon}`) : null;
+      if (position) Object.assign(waypoint, position);
 
       if (cache.difficulty != null) {
         waypoint.difficulty = Number(cache.difficulty);

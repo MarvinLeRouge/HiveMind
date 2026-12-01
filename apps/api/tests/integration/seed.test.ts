@@ -85,7 +85,8 @@ async function reseed(): Promise<void> {
       gcCode: 'GC12345',
       difficulty: 2.0,
       terrain: 1.5,
-      coords: 'N 48° 51.500 E 002° 21.000',
+      lat: 48.858333,
+      lon: 2.35,
       hint: 'Look under the big stone.',
     },
     {
@@ -95,7 +96,8 @@ async function reseed(): Promise<void> {
       gcCode: 'GC23456',
       difficulty: 3.5,
       terrain: 2.5,
-      coords: 'N 48° 52.100 E 002° 22.300',
+      lat: 48.868333,
+      lon: 2.371667,
       hint: 'Caesar never forgets.',
     },
     {
@@ -106,7 +108,8 @@ async function reseed(): Promise<void> {
       difficulty: 4.0,
       terrain: 1.0,
       status: 'in_progress',
-      coords: null,
+      lat: null,
+      lon: null,
       hint: 'UV light.',
     },
   ];

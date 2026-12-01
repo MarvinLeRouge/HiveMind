@@ -12,7 +12,8 @@ export interface Puzzle {
   gcCode?: string | null;
   difficulty?: number | null;
   terrain?: number | null;
-  coords?: string | null;
+  lat?: number | null;
+  lon?: number | null;
   hint?: string | null;
   spoiler?: string | null;
   customFields?: unknown;

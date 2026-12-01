@@ -232,6 +232,7 @@ Generated automatically from Conventional Commits history.
 - **web:** Replace hardcoded strings with i18n keys across frontend
 - **web:** Impeccable polish, colorize, and adapt pass for BLOCK-27
 - **auth:** Add email verification on register
+- **puzzles:** Store coordinates as lat/lon (FEAT-001)
 
 ### Refactoring
 
