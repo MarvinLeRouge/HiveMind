@@ -248,9 +248,7 @@
                   class="inline-block text-sm font-medium"
                 >
                   {{ t('puzzle.coords') }}
-                  <span
-                    v-if="template.coordsMode === 'required'"
-                    class="text-destructive"
+                  <span v-if="newCoordsRequired" class="text-destructive"
                     >*</span
                   >
                 </label>
@@ -258,7 +256,7 @@
                   id="new-coords"
                   v-model="newForm.coords"
                   type="text"
-                  :required="template.coordsMode === 'required'"
+                  :required="newCoordsRequired"
                   :placeholder="t('puzzle.coordsPlaceholder')"
                   class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
                 />
@@ -544,6 +542,12 @@ const newForm = ref({
   hint: '',
   spoiler: '',
 });
+
+/** A GC code makes the position required, whatever the template says. */
+const newCoordsRequired = computed(
+  () =>
+    template.value?.coordsMode === 'required' || !!newForm.value.gcCode.trim(),
+);
 
 // Members panel — desktop (persisted per user in localStorage)
 const storageKey = `hm:members-panel:${authUser?.id ?? 'guest'}`;

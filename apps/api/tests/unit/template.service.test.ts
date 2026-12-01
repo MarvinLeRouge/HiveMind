@@ -255,3 +255,64 @@ describe('TemplateService.deleteSystemTemplate', () => {
     ).rejects.toMatchObject({ statusCode: 404 });
   });
 });
+
+describe('TemplateService GC code and coordinates rule', () => {
+  it('rejects a new template enabling the GC code with coordinates disabled', async () => {
+    const service = new TemplateService(makeRepo());
+
+    await expect(
+      service.createUserTemplate(userId, {
+        name: 'Geo',
+        gcCodeMode: 'required',
+        coordsMode: 'disabled',
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      service.createSystemTemplate(true, {
+        name: 'Geo',
+        gcCodeMode: 'optional',
+        coordsMode: 'disabled',
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it('accepts a GC code template that leaves coordinates to their default', async () => {
+    const repo = makeRepo();
+    const service = new TemplateService(repo);
+
+    await service.createUserTemplate(userId, {
+      name: 'Geo',
+      gcCodeMode: 'required',
+    });
+
+    expect(repo.create).toHaveBeenCalled();
+  });
+
+  it('checks the merged modes on update', async () => {
+    const template = makeTemplate({
+      createdBy: userId,
+      gcCodeMode: 'optional',
+      coordsMode: 'optional',
+    });
+    const repo = makeRepo({ findById: vi.fn().mockResolvedValue(template) });
+    const service = new TemplateService(repo);
+
+    await expect(
+      service.updateUserTemplate(userId, template.id, {
+        coordsMode: 'disabled',
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      service.updateSystemTemplate(true, template.id, {
+        coordsMode: 'disabled',
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect(repo.update).not.toHaveBeenCalled();
+
+    await service.updateUserTemplate(userId, template.id, {
+      gcCodeMode: 'disabled',
+      coordsMode: 'disabled',
+    });
+    expect(repo.update).toHaveBeenCalled();
+  });
+});

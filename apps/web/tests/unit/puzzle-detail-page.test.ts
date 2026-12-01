@@ -950,6 +950,30 @@ describe('PuzzleDetailPage interactions', () => {
     expect(wrapper.find('form[aria-label="Edit puzzle"]').exists()).toBe(false);
   });
 
+  it('makes the position required in the edit form when the puzzle has a GC code', async () => {
+    const { wrapper, puzzleStore } = await mountPage();
+    puzzleStore.current = { ...puzzleStore.current!, gcCode: 'GC1' };
+    await openEditForm(wrapper);
+
+    const input = wrapper.find('#edit-coords').element as HTMLInputElement;
+    expect(input.required).toBe(true);
+    await wrapper.find('#edit-gc-code').setValue('');
+    expect(input.required).toBe(false);
+  });
+
+  it('flags a geocache saved without a position', async () => {
+    const { wrapper, puzzleStore } = await mountPage();
+    puzzleStore.current = {
+      ...puzzleStore.current!,
+      gcCode: 'GC1',
+      lat: null,
+      lon: null,
+    };
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Coordinates missing');
+  });
+
   it('prefills the position in the geocaching notation and omits it when unchanged', async () => {
     const { wrapper, puzzleStore } = await mountPage();
     puzzleStore.current = {

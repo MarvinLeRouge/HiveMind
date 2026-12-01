@@ -96,6 +96,7 @@ export class PuzzleService {
   ): Promise<FilteredPuzzle> {
     const { coords, ...rest } = data;
     const position = coords?.trim() ? toPosition(coords) : {};
+    assertPositionWithGcCode(rest.gcCode, 'lat' in position);
     const sortOrder = await this.repo.findNextSortOrder(collectionId);
     const puzzle = await this.repo.create({
       collectionId,
@@ -138,6 +139,14 @@ export class PuzzleService {
         : coords?.trim()
           ? toPosition(coords)
           : { lat: null, lon: null };
+    // Checked only when the request writes one of the two fields, so a puzzle saved
+    // before the rule existed can still be edited (status, title...)
+    if (data.gcCode !== undefined || coords !== undefined) {
+      const gcCode = data.gcCode !== undefined ? data.gcCode : puzzle.gcCode;
+      const hasPosition =
+        coords !== undefined ? position.lat != null : puzzle.lat != null;
+      assertPositionWithGcCode(gcCode, hasPosition);
+    }
     const updated = await this.repo.update(puzzleId, { ...rest, ...position });
     return filterPuzzleFields(updated);
   }
@@ -195,6 +204,38 @@ export class PuzzleService {
   private notFound(): Error {
     return Object.assign(new Error('Puzzle not found'), { statusCode: 404 });
   }
+}
+
+/** A geocache (non-empty GC code) needs a position; throws 400 otherwise. */
+export function assertPositionWithGcCode(
+  gcCode: string | null | undefined,
+  hasPosition: boolean,
+): void {
+  if (gcCode?.trim() && !hasPosition) {
+    throw Object.assign(
+      new Error('Coordinates are required when a GC code is set'),
+      { statusCode: 400 },
+    );
+  }
+}
+
+/**
+ * Refuses an import where a geocache (non-empty GC code) has no position, listing
+ * the offending puzzles so the file can be fixed. Throws 400.
+ */
+export function assertImportPositions(
+  puzzles: { label: string; gcCode?: string; hasPosition: boolean }[],
+): void {
+  const missing = puzzles.filter((p) => p.gcCode?.trim() && !p.hasPosition);
+  if (missing.length === 0) return;
+  const shown = missing.slice(0, 10).map((p) => p.label);
+  const more = missing.length > 10 ? ` and ${missing.length - 10} more` : '';
+  throw Object.assign(
+    new Error(
+      `Coordinates are required when a GC code is set: ${shown.join(', ')}${more}`,
+    ),
+    { statusCode: 400 },
+  );
 }
 
 /** Parses position text from a request; throws 400 when it is not valid coordinates. */

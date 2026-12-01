@@ -145,6 +145,7 @@
     "gcCodePlaceholder": "GC12345",
     "ratingPlaceholder": "e.g. 2.5",
     "coordsPlaceholder": "N 48° 51.500 E 002° 21.000",
+    "coordsMissing": "Coordinates missing (required for a geocache)",
     "status": {
       "open": "Open",
       "in_progress": "In progress",

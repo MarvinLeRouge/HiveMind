@@ -4,15 +4,16 @@ import type { PuzzleRepository } from '../../src/repositories/puzzle.repository.
 
 const collectionId = 'col-uuid-1';
 
-const SIMPLE_CSV = `title,gcCode,difficulty,terrain
-Cache A,GC11111,2,1.5
-Cache B,GC22222,3,2`;
+const SIMPLE_CSV = `title,gcCode,difficulty,terrain,coords
+Cache A,GC11111,2,1.5,48.5 2.5
+Cache B,GC22222,3,2,48.6 2.6`;
 
 const MAPPING = {
   title: 'title',
   gcCode: 'gcCode',
   difficulty: 'difficulty',
   terrain: 'terrain',
+  coords: 'coords',
 };
 
 function makeRepo(overrides: Partial<PuzzleRepository> = {}): PuzzleRepository {
@@ -80,9 +81,30 @@ Cache B,somewhere`;
     expect(puzzles[1]).not.toHaveProperty('lat');
   });
 
+  it('refuses a file where a GC code has no usable position, listing the rows', async () => {
+    const repo = makeRepo();
+    const service = new CsvImportService(repo);
+    const csv = `title,gcCode,coords
+Cache A,GC1,48.5 2.5
+Cache B,GC2,somewhere
+Cache C,GC3,`;
+
+    await expect(
+      service.import(collectionId, csv, {
+        title: 'title',
+        gcCode: 'gcCode',
+        coords: 'coords',
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message: expect.stringContaining('Cache B, Cache C'),
+    });
+    expect(repo.createMany).not.toHaveBeenCalled();
+  });
+
   it('skips rows where the mapped title is empty', async () => {
-    const csv = `name,code\n,GC11111\nCache B,GC22222`;
-    const mapping = { name: 'title', code: 'gcCode' };
+    const csv = `name,code,pos\n,GC11111,48 2\nCache B,GC22222,48 2`;
+    const mapping = { name: 'title', code: 'gcCode', pos: 'coords' };
     const repo = makeRepo({ createMany: vi.fn().mockResolvedValue(1) });
     const service = new CsvImportService(repo);
 

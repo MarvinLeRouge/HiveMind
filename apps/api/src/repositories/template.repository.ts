@@ -1,5 +1,8 @@
 import type { PrismaClient, Template } from '../generated/prisma/client.js';
 
+/** Visibility of an optional puzzle field in a template. */
+export type FieldMode = 'disabled' | 'optional' | 'required';
+
 /** Input shape for creating a template. */
 export interface CreateTemplateData {
   name: string;
@@ -7,15 +10,17 @@ export interface CreateTemplateData {
   isSystem?: boolean;
   isPublic?: boolean;
   createdBy?: string;
-  useIndex?: boolean;
-  useGcCode?: boolean;
-  useDifficulty?: boolean;
-  useTerrain?: boolean;
-  useCoords?: boolean;
-  useHint?: boolean;
-  useSpoiler?: boolean;
+  indexMode?: FieldMode;
+  gcCodeMode?: FieldMode;
+  difficultyMode?: FieldMode;
+  terrainMode?: FieldMode;
+  coordsMode?: FieldMode;
+  hintMode?: FieldMode;
+  spoilerMode?: FieldMode;
   customField1Label?: string;
+  customField1Mode?: FieldMode;
   customField2Label?: string;
+  customField2Mode?: FieldMode;
 }
 
 /** Input shape for updating a template (all fields optional except createdBy which is immutable). */
