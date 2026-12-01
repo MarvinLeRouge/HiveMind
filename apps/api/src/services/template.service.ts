@@ -39,6 +39,7 @@ export class TemplateService {
     userId: string,
     data: Omit<CreateTemplateData, 'createdBy' | 'isSystem'>,
   ): Promise<Template> {
+    assertCoordsWithGcCode(data);
     return this.repo.create({ ...data, createdBy: userId, isSystem: false });
   }
 
@@ -51,6 +52,7 @@ export class TemplateService {
     data: Omit<CreateTemplateData, 'createdBy' | 'isSystem'>,
   ): Promise<Template> {
     if (!isAdmin) throw this.forbidden();
+    assertCoordsWithGcCode(data);
     return this.repo.create({ ...data, isSystem: true, isPublic: true });
   }
 
@@ -67,6 +69,7 @@ export class TemplateService {
     const template = await this.repo.findById(id);
     if (!template) throw this.notFound();
     if (template.createdBy !== userId) throw this.forbidden();
+    assertCoordsWithGcCode({ ...template, ...data });
     return this.repo.update(id, data);
   }
 
@@ -83,6 +86,7 @@ export class TemplateService {
     if (!isAdmin) throw this.forbidden();
     const template = await this.repo.findById(id);
     if (!template) throw this.notFound();
+    assertCoordsWithGcCode({ ...template, ...data });
     return this.repo.update(id, data);
   }
 
@@ -125,5 +129,24 @@ export class TemplateService {
 
   private forbidden(): Error {
     return Object.assign(new Error('Forbidden'), { statusCode: 403 });
+  }
+}
+
+/**
+ * A template that enables GC codes must keep coordinates enabled: a geocache
+ * always needs a position. Unset modes use the column defaults (GC code
+ * disabled, coordinates optional). Throws 400 otherwise.
+ */
+function assertCoordsWithGcCode(modes: {
+  gcCodeMode?: string;
+  coordsMode?: string;
+}): void {
+  const gcCode = modes.gcCodeMode ?? 'disabled';
+  const coords = modes.coordsMode ?? 'optional';
+  if (gcCode !== 'disabled' && coords === 'disabled') {
+    throw Object.assign(
+      new Error('Coordinates cannot be disabled when the GC code is enabled'),
+      { statusCode: 400 },
+    );
   }
 }

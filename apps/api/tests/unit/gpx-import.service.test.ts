@@ -56,4 +56,16 @@ describe('GpxImportService.import', () => {
       }),
     ]);
   });
+
+  it('refuses waypoints with a GC code and no position', async () => {
+    const repo = makeRepo();
+    const service = new GpxImportService(repo);
+    const noPosition = { ...WAYPOINT, lat: undefined, lon: undefined };
+
+    await expect(service.import('col-1', [noPosition])).rejects.toMatchObject({
+      statusCode: 400,
+      message: expect.stringContaining('Mystery #1'),
+    });
+    expect(repo.createMany).not.toHaveBeenCalled();
+  });
 });

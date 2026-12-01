@@ -1,5 +1,6 @@
 import type { PuzzleRepository } from '../repositories/puzzle.repository.js';
 import type { ParsedWaypoint } from './gpx-parser.service.js';
+import { assertImportPositions } from './puzzle.service.js';
 
 /**
  * Bulk-imports parsed GPX waypoints as puzzles in a collection.
@@ -17,6 +18,14 @@ export class GpxImportService {
     waypoints: ParsedWaypoint[],
   ): Promise<number> {
     if (waypoints.length === 0) return 0;
+
+    assertImportPositions(
+      waypoints.map((wp) => ({
+        label: wp.title,
+        gcCode: wp.gcCode,
+        hasPosition: wp.lat !== undefined,
+      })),
+    );
 
     const startOrder = await this.repo.findNextSortOrder(collectionId);
 

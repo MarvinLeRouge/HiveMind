@@ -171,7 +171,7 @@ const form = ref<FormShape>({
   gcCodeMode: 'disabled',
   difficultyMode: 'disabled',
   terrainMode: 'disabled',
-  coordsMode: 'disabled',
+  coordsMode: 'optional',
   hintMode: 'disabled',
   spoilerMode: 'disabled',
   customField1Label: '',

@@ -183,6 +183,14 @@ describe('PuzzleService.create', () => {
     expect(vi.mocked(repo.create).mock.calls[0]![0]).not.toHaveProperty('lat');
   });
 
+  it('throws 400 for a GC code without a position', async () => {
+    const service = new PuzzleService(makeRepo());
+
+    await expect(
+      service.create(collectionId, { title: 'Cache', gcCode: 'GC123' }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
   it('throws 400 for invalid coordinates', async () => {
     const service = new PuzzleService(makeRepo());
 
@@ -255,7 +263,7 @@ describe('PuzzleService.update', () => {
 
   it('clears the position when coords is null or blank', async () => {
     const repo = makeRepo({
-      findById: vi.fn().mockResolvedValue(makePuzzle()),
+      findById: vi.fn().mockResolvedValue(makePuzzle({ gcCode: null })),
     });
     const service = new PuzzleService(repo);
 
@@ -281,6 +289,42 @@ describe('PuzzleService.update', () => {
     await service.update(collectionId, puzzleId, { title: 'Renamed' });
 
     expect(repo.update).toHaveBeenCalledWith(puzzleId, { title: 'Renamed' });
+  });
+
+  it('requires a position when a GC code is set', async () => {
+    const noPosition = makePuzzle({ gcCode: null, lat: null, lon: null });
+    const repo = makeRepo({ findById: vi.fn().mockResolvedValue(noPosition) });
+    const service = new PuzzleService(repo);
+
+    await expect(
+      service.update(collectionId, puzzleId, { gcCode: 'GC123' }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    await service.update(collectionId, puzzleId, {
+      gcCode: 'GC123',
+      coords: '48.5, 2.5',
+    });
+    expect(repo.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses to clear the position of a geocache', async () => {
+    const repo = makeRepo({
+      findById: vi.fn().mockResolvedValue(makePuzzle()),
+    });
+    const service = new PuzzleService(repo);
+
+    await expect(
+      service.update(collectionId, puzzleId, { coords: null }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it('still allows other edits on a geocache saved without a position', async () => {
+    const legacy = makePuzzle({ lat: null, lon: null, status: 'open' });
+    const repo = makeRepo({ findById: vi.fn().mockResolvedValue(legacy) });
+    const service = new PuzzleService(repo);
+
+    await service.update(collectionId, puzzleId, { status: 'in_progress' });
+
+    expect(repo.update).toHaveBeenCalled();
   });
 
   it('throws 400 for invalid coordinates on update', async () => {

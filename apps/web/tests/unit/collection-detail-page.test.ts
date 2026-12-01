@@ -756,6 +756,17 @@ describe('CollectionDetailPage owner actions', () => {
     expect(wrapper.find('form[aria-label="Add puzzle"]').exists()).toBe(false);
   });
 
+  it('makes the position required once a GC code is typed', async () => {
+    const { wrapper } = await mountAsOwner();
+    await openAddForm(wrapper);
+    const coords = () =>
+      wrapper.find('#new-coords').element as HTMLInputElement;
+
+    expect(coords().required).toBe(false);
+    await wrapper.find('#new-gc-code').setValue('GC123');
+    expect(coords().required).toBe(true);
+  });
+
   it('keeps the add form open with an error when creation fails', async () => {
     const { wrapper, puzzleStore } = await mountAsOwner();
     vi.spyOn(puzzleStore, 'create').mockRejectedValue(new Error('Title taken'));

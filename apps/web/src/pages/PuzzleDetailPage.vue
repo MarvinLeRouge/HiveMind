@@ -87,6 +87,12 @@
               {{ formatCoords(current.lat, current.lon) }}
             </p>
           </div>
+          <div v-else-if="current.gcCode">
+            <span class="font-medium text-muted-foreground">{{
+              t('puzzle.coords')
+            }}</span>
+            <p class="text-destructive">{{ t('puzzle.coordsMissing') }}</p>
+          </div>
           <div v-if="current.difficulty != null">
             <span class="font-medium text-muted-foreground">{{
               t('puzzle.difficulty')
@@ -251,17 +257,13 @@
           <div v-if="template.coordsMode !== 'disabled'" class="space-y-1">
             <label for="edit-coords" class="inline-block text-sm font-medium">
               {{ t('puzzle.coords') }}
-              <span
-                v-if="template.coordsMode === 'required'"
-                class="text-destructive"
-                >*</span
-              >
+              <span v-if="editCoordsRequired" class="text-destructive">*</span>
             </label>
             <input
               id="edit-coords"
               v-model="editForm.coords"
               type="text"
-              :required="template.coordsMode === 'required'"
+              :required="editCoordsRequired"
               class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
             />
           </div>
@@ -618,6 +620,12 @@ const hasVisibleFields = computed(
       current.value?.hint ||
       current.value?.spoiler
     ),
+);
+
+/** A GC code makes the position required, whatever the template says. */
+const editCoordsRequired = computed(
+  () =>
+    template.value?.coordsMode === 'required' || !!editForm.value.gcCode.trim(),
 );
 
 const loadError = ref('');

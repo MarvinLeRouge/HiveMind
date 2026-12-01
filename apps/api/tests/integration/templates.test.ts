@@ -172,6 +172,22 @@ describe('POST /templates', () => {
     expect(body.createdBy).toBeTruthy();
   });
 
+  it('defaults coordinates to optional', async () => {
+    const res = await createUserTemplate(userToken);
+    expect(res.json().coordsMode).toBe('optional');
+  });
+
+  it('returns 400 when the GC code is enabled with coordinates disabled', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { name: 'Geo', gcCodeMode: 'required', coordsMode: 'disabled' },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().message).toMatch(/Coordinates cannot be disabled/);
+  });
+
   it('returns 400 for missing name', async () => {
     const res = await app.inject({
       method: 'POST',

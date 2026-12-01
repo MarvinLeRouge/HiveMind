@@ -4,6 +4,7 @@ import type {
   CreatePuzzleData,
 } from '../repositories/puzzle.repository.js';
 import { parseCoords } from '../lib/coords.js';
+import { assertImportPositions } from './puzzle.service.js';
 
 /** Maps a CSV column name to a target puzzle field name. */
 export type ColumnMapping = Record<string, string>;
@@ -93,6 +94,14 @@ export class CsvImportService {
       );
 
     if (puzzles.length === 0) return 0;
+
+    assertImportPositions(
+      puzzles.map((p) => ({
+        label: p.title,
+        gcCode: p['gcCode'] as string | undefined,
+        hasPosition: p['lat'] !== undefined,
+      })),
+    );
 
     return this.repo.createMany(puzzles as unknown as CreatePuzzleData[]);
   }

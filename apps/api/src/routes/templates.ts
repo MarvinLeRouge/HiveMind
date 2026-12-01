@@ -85,7 +85,7 @@ export default async function templateRoutes(
       summary: 'Create a user-owned template',
       security: [{ bearerAuth: [] }],
       body: createTemplateBodySchema,
-      response: { 201: templateSchema },
+      response: { 201: templateSchema, 400: errorSchema },
     },
     preHandler: authenticate,
     handler: async (request, reply) => {
@@ -105,7 +105,12 @@ export default async function templateRoutes(
       security: [{ bearerAuth: [] }],
       params: templateIdParamSchema,
       body: updateTemplateBodySchema,
-      response: { 200: templateSchema, 403: errorSchema, 404: errorSchema },
+      response: {
+        200: templateSchema,
+        400: errorSchema,
+        403: errorSchema,
+        404: errorSchema,
+      },
     },
     preHandler: authenticate,
     handler: async (request, reply) => {
@@ -173,7 +178,7 @@ export default async function templateRoutes(
       summary: 'Create a system template (admin only)',
       security: [{ bearerAuth: [] }],
       body: createTemplateBodySchema,
-      response: { 201: templateSchema, 403: errorSchema },
+      response: { 201: templateSchema, 400: errorSchema, 403: errorSchema },
     },
     preHandler: authenticate,
     handler: async (request, reply) => {
@@ -193,7 +198,12 @@ export default async function templateRoutes(
       security: [{ bearerAuth: [] }],
       params: templateAnyIdParamSchema,
       body: updateTemplateBodySchema,
-      response: { 200: templateSchema, 403: errorSchema, 404: errorSchema },
+      response: {
+        200: templateSchema,
+        400: errorSchema,
+        403: errorSchema,
+        404: errorSchema,
+      },
     },
     preHandler: authenticate,
     handler: async (request, reply) => {

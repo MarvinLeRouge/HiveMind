@@ -61,7 +61,7 @@ model Template {
   gcCodeMode        String  @default("disabled")
   difficultyMode    String  @default("disabled")
   terrainMode       String  @default("disabled")
-  coordsMode        String  @default("disabled")
+  coordsMode        String  @default("optional")
   hintMode          String  @default("disabled")
   spoilerMode       String  @default("disabled")
   customField1Label String?
