@@ -55,7 +55,7 @@ describe('GpxParserService.parse', () => {
 
     expect(wp.title).toBe('GC12345');
     expect(wp.gcCode).toBe('GC12345');
-    expect(wp.coords).toBe('48.8503,2.3492');
+    expect(wp).toMatchObject({ lat: 48.8503, lon: 2.3492 });
     expect(wp.difficulty).toBe(2);
     expect(wp.terrain).toBe(1.5);
     expect(wp.hint).toBe('Under the bridge');
@@ -95,7 +95,7 @@ describe('GpxParserService.parse', () => {
     expect(wp.difficulty).toBeUndefined();
     expect(wp.terrain).toBeUndefined();
     expect(wp.hint).toBeUndefined();
-    expect(wp.coords).toBe('48.9000,2.4000');
+    expect(wp).toMatchObject({ lat: 48.9, lon: 2.4 });
   });
 
   it('returns an empty array when there are no <wpt> elements', () => {

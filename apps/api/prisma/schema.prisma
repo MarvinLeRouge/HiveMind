@@ -125,7 +125,8 @@ model Puzzle {
   gcCode       String?
   difficulty   Float?
   terrain      Float?
-  coords       String?
+  lat          Float?
+  lon          Float?
   hint         String?
   spoiler      String?
   customFields Json?

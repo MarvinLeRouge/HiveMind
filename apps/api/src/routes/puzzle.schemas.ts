@@ -26,7 +26,12 @@ export const createPuzzleBodySchema = z.object({
   gcCode: z.string().optional(),
   difficulty: z.number().min(1).max(5).optional(),
   terrain: z.number().min(1).max(5).optional(),
-  coords: z.string().optional(),
+  coords: z
+    .string()
+    .optional()
+    .describe(
+      'Geocaching (N 48° 51.500 E 002° 21.000) or decimal (48.85, 2.35) notation',
+    ),
   hint: z.string().optional(),
   spoiler: z.string().optional(),
   customFields: z.record(z.string(), z.unknown()).optional(),
@@ -42,7 +47,11 @@ export const updatePuzzleBodySchema = z
     gcCode: z.string().nullable().optional(),
     difficulty: z.number().min(1).max(5).nullable().optional(),
     terrain: z.number().min(1).max(5).nullable().optional(),
-    coords: z.string().nullable().optional(),
+    coords: z
+      .string()
+      .nullable()
+      .optional()
+      .describe('Same notations as on create; null clears the position'),
     hint: z.string().nullable().optional(),
     spoiler: z.string().nullable().optional(),
     customFields: z.record(z.string(), z.unknown()).nullable().optional(),
@@ -65,7 +74,8 @@ export const puzzleSchema = z.object({
   gcCode: z.string().nullable().optional(),
   difficulty: z.number().nullable().optional(),
   terrain: z.number().nullable().optional(),
-  coords: z.string().nullable().optional(),
+  lat: z.number().nullable().optional(),
+  lon: z.number().nullable().optional(),
   hint: z.string().nullable().optional(),
   spoiler: z.string().nullable().optional(),
   customFields: z.unknown().optional(),

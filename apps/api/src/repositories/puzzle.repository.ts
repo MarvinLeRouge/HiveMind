@@ -39,7 +39,8 @@ export interface CreatePuzzleData {
   gcCode?: string;
   difficulty?: number;
   terrain?: number;
-  coords?: string;
+  lat?: number;
+  lon?: number;
   hint?: string;
   spoiler?: string;
   customFields?: Record<string, unknown>;
@@ -54,7 +55,8 @@ export interface UpdatePuzzleData {
   gcCode?: string | null;
   difficulty?: number | null;
   terrain?: number | null;
-  coords?: string | null;
+  lat?: number | null;
+  lon?: number | null;
   hint?: string | null;
   spoiler?: string | null;
   customFields?: Record<string, unknown> | null;

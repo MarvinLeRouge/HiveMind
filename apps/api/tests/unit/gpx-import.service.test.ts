@@ -17,7 +17,8 @@ const WAYPOINT: ParsedWaypoint = {
   gcCode: 'GC12345',
   difficulty: 3,
   terrain: 2,
-  coords: 'N 48° 51.000 E 002° 21.000',
+  lat: 48.85,
+  lon: 2.35,
   hint: 'Under the bench',
   sortOrder: 0,
 };

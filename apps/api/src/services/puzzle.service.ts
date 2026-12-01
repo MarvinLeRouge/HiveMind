@@ -5,6 +5,7 @@ import type {
   CreatePuzzleData,
   UpdatePuzzleData,
 } from '../repositories/puzzle.repository.js';
+import { parseCoords, type LatLon } from '../lib/coords.js';
 
 /** Valid forward-only status transitions for a puzzle. */
 const STATUS_TRANSITIONS: Record<string, string[]> = {
@@ -31,20 +32,26 @@ export type FilteredPuzzle = {
   gcCode?: string | null;
   difficulty?: number | null;
   terrain?: number | null;
-  coords?: string | null;
+  lat?: number | null;
+  lon?: number | null;
   hint?: string | null;
   spoiler?: string | null;
   customFields?: unknown;
 };
 
-/** Input shape for creating a puzzle (sortOrder assigned automatically). */
+/**
+ * Input shape for creating a puzzle (sortOrder assigned automatically).
+ * The position is given as text in `coords` and stored as lat/lon.
+ */
 export type CreatePuzzleInput = Omit<
   CreatePuzzleData,
-  'collectionId' | 'sortOrder'
->;
+  'collectionId' | 'sortOrder' | 'lat' | 'lon'
+> & { coords?: string };
 
-/** Input shape for patching a puzzle. */
-export type UpdatePuzzleInput = UpdatePuzzleData;
+/** Input shape for patching a puzzle; `coords: null` clears the position. */
+export type UpdatePuzzleInput = Omit<UpdatePuzzleData, 'lat' | 'lon'> & {
+  coords?: string | null;
+};
 
 /**
  * Business logic for puzzles.
@@ -87,8 +94,15 @@ export class PuzzleService {
     collectionId: string,
     data: CreatePuzzleInput,
   ): Promise<FilteredPuzzle> {
+    const { coords, ...rest } = data;
+    const position = coords?.trim() ? toPosition(coords) : {};
     const sortOrder = await this.repo.findNextSortOrder(collectionId);
-    const puzzle = await this.repo.create({ collectionId, sortOrder, ...data });
+    const puzzle = await this.repo.create({
+      collectionId,
+      sortOrder,
+      ...rest,
+      ...position,
+    });
     return filterPuzzleFields(puzzle);
   }
 
@@ -117,7 +131,14 @@ export class PuzzleService {
       }
     }
 
-    const updated = await this.repo.update(puzzleId, data);
+    const { coords, ...rest } = data;
+    const position =
+      coords === undefined
+        ? {}
+        : coords?.trim()
+          ? toPosition(coords)
+          : { lat: null, lon: null };
+    const updated = await this.repo.update(puzzleId, { ...rest, ...position });
     return filterPuzzleFields(updated);
   }
 
@@ -176,6 +197,20 @@ export class PuzzleService {
   }
 }
 
+/** Parses position text from a request; throws 400 when it is not valid coordinates. */
+function toPosition(coords: string): LatLon {
+  const position = parseCoords(coords);
+  if (!position) {
+    throw Object.assign(
+      new Error(
+        'Invalid coordinates: use N 48° 51.500 E 002° 21.000 or 48.85, 2.35',
+      ),
+      { statusCode: 400 },
+    );
+  }
+  return position;
+}
+
 /** Strips fields disabled in the collection's template snapshot from the puzzle. */
 function filterPuzzleFields(puzzle: PuzzleRow): FilteredPuzzle {
   const snap = puzzle.collection.templateSnapshot;
@@ -194,7 +229,10 @@ function filterPuzzleFields(puzzle: PuzzleRow): FilteredPuzzle {
   if (snap.gcCodeMode !== 'disabled') result.gcCode = puzzle.gcCode;
   if (snap.difficultyMode !== 'disabled') result.difficulty = puzzle.difficulty;
   if (snap.terrainMode !== 'disabled') result.terrain = puzzle.terrain;
-  if (snap.coordsMode !== 'disabled') result.coords = puzzle.coords;
+  if (snap.coordsMode !== 'disabled') {
+    result.lat = puzzle.lat;
+    result.lon = puzzle.lon;
+  }
   if (snap.hintMode !== 'disabled') result.hint = puzzle.hint;
   if (snap.spoilerMode !== 'disabled') result.spoiler = puzzle.spoiler;
   if (

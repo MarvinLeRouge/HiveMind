@@ -31,7 +31,8 @@ function serializePuzzle(p: {
   gcCode?: string | null;
   difficulty?: number | null;
   terrain?: number | null;
-  coords?: string | null;
+  lat?: number | null;
+  lon?: number | null;
   hint?: string | null;
   spoiler?: string | null;
   customFields?: unknown;
@@ -92,7 +93,7 @@ export default async function puzzleRoutes(
       security: [{ bearerAuth: [] }],
       params: collectionIdParamSchema,
       body: createPuzzleBodySchema,
-      response: { 201: puzzleSchema, 403: errorSchema },
+      response: { 201: puzzleSchema, 400: errorSchema, 403: errorSchema },
     },
     preHandler: [authenticate, requireOwner],
     handler: async (request, reply) => {
@@ -136,6 +137,7 @@ export default async function puzzleRoutes(
       body: updatePuzzleBodySchema,
       response: {
         200: puzzleSchema,
+        400: errorSchema,
         403: errorSchema,
         404: errorSchema,
         422: errorSchema,

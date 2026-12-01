@@ -246,7 +246,7 @@ describe('POST /collections/:id/import/csv', () => {
     expect(puzzles[0].gcCode).toBe('GC12345');
     expect(puzzles[0].difficulty).toBe(2);
     expect(puzzles[0].terrain).toBe(1.5);
-    expect(puzzles[0].coords).toBe('48.850293-2.349241');
+    expect(puzzles[0]).toMatchObject({ lat: 48.850293, lon: 2.349241 });
     expect(puzzles[0].hint).toBe('Under the bridge');
     expect(puzzles[2].title).toBe('Plain Puzzle');
     expect(puzzles[2].gcCode).toBeNull();

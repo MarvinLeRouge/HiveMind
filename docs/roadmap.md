@@ -81,7 +81,7 @@
 
 ## Section 6 - Geolocation
 
-- [ ] FEAT-001 - Structured coordinates: shared parser and formatter (geocaching and decimal notations), lat/lon columns, migrate the free-text coords then drop it
+- [x] FEAT-001 - Structured coordinates: parser (API) and formatter (web) for the geocaching and decimal notations, lat/lon columns, migrate the free-text coords then drop it (unconvertible values kept in the description)
 - [ ] FEAT-002 - Coordinates and templates: coordinates optional by default (Generic and GC snapshots migrated), a template enabling the GC code cannot disable coordinates, a GC code requires coordinates
 - [ ] FEAT-003 - Enforce every template field mode in the API (required present, disabled rejected on write, dropped on import)
 - [ ] FEAT-004 - Final coordinates with a status (none, pending, validated): member proposal locked while pending, owner validation, rejection or direct entry

@@ -79,11 +79,13 @@
             }}</span>
             <p>{{ current.gcCode }}</p>
           </div>
-          <div v-if="current.coords">
+          <div v-if="current.lat != null">
             <span class="font-medium text-muted-foreground">{{
               t('puzzle.coords')
             }}</span>
-            <p class="font-mono">{{ current.coords }}</p>
+            <p class="font-mono">
+              {{ formatCoords(current.lat, current.lon) }}
+            </p>
           </div>
           <div v-if="current.difficulty != null">
             <span class="font-medium text-muted-foreground">{{
@@ -582,6 +584,7 @@ import PuzzleStatusBadge from '@/components/PuzzleStatusBadge.vue';
 import AppSpinner from '@/components/AppSpinner.vue';
 import AppErrorBanner from '@/components/AppErrorBanner.vue';
 import { STATUS_NEXT } from '@/types/puzzle';
+import { formatCoords } from '@/lib/coords';
 import type { Note } from '@/types/note';
 
 const { t } = useI18n();
@@ -608,7 +611,7 @@ const hasVisibleFields = computed(
   () =>
     !!(
       current.value?.gcCode ||
-      current.value?.coords ||
+      current.value?.lat != null ||
       current.value?.difficulty != null ||
       current.value?.terrain != null ||
       current.value?.checkerUrl ||
@@ -701,7 +704,7 @@ function startEdit() {
     gcCode: p.gcCode ?? '',
     difficulty: p.difficulty ?? null,
     terrain: p.terrain ?? null,
-    coords: p.coords ?? '',
+    coords: formatCoords(p.lat, p.lon),
     hint: p.hint ?? '',
     spoiler: p.spoiler ?? '',
   };
@@ -722,7 +725,10 @@ async function handleSaveEdit() {
       gcCode: f.gcCode || null,
       difficulty: f.difficulty,
       terrain: f.terrain,
-      coords: f.coords || null,
+      // Only send a changed position: re-parsing the displayed text would round it
+      ...(f.coords !== formatCoords(current.value?.lat, current.value?.lon)
+        ? { coords: f.coords || null }
+        : {}),
       hint: f.hint || null,
       spoiler: f.spoiler || null,
     });
