@@ -103,6 +103,42 @@ function makeMultipartBody(content: string, boundary: string): string {
 // ── POST /collections/:id/import/gpx ─────────────────────────────────────────
 
 describe('POST /collections/:id/import/gpx', () => {
+  it('drops fields disabled by the collection template and reports them', async () => {
+    const template = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: {
+        name: 'No hints',
+        gcCodeMode: 'optional',
+        hintMode: 'disabled',
+      },
+    });
+    const collection = await app.inject({
+      method: 'POST',
+      url: '/collections',
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { name: 'No hints', templateId: template.json().id },
+    });
+    const collectionId = collection.json().id as string;
+    const boundary = 'testboundary';
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/collections/${collectionId}/import/gpx`,
+      headers: {
+        authorization: `Bearer ${userToken}`,
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+      },
+      payload: makeMultipartBody(FIXTURE_GPX, boundary),
+    });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.json().ignoredFields).toContain('hint');
+    const puzzles = await prisma.puzzle.findMany({ where: { collectionId } });
+    expect(puzzles.every((p) => p.hint === null)).toBe(true);
+  });
+
   it('imports puzzles from a valid GPX file and returns 201', async () => {
     const collectionId = await createCollection(userToken);
     const boundary = 'testboundary';
@@ -119,6 +155,7 @@ describe('POST /collections/:id/import/gpx', () => {
 
     expect(res.statusCode).toBe(201);
     expect(res.json().created).toBe(3);
+    expect(res.json().ignoredFields).toEqual([]);
 
     const puzzles = await prisma.puzzle.findMany({
       where: { collectionId },

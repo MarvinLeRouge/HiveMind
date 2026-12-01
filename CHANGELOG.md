@@ -234,6 +234,7 @@ Generated automatically from Conventional Commits history.
 - **auth:** Add email verification on register
 - **puzzles:** Store coordinates as lat/lon (FEAT-001)
 - **templates:** Coordinates optional by default and required with a GC code (FEAT-002)
+- **puzzles:** Enforce the template field modes in the API (FEAT-003)
 
 ### Refactoring
 

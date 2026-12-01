@@ -6,7 +6,7 @@ import type {
 } from '../generated/prisma/client.js';
 
 /** Template field modes needed for field-filtering puzzle responses. */
-type TemplateFlags = {
+export type TemplateFlags = {
   indexMode: string;
   gcCodeMode: string;
   difficultyMode: string;
@@ -117,6 +117,18 @@ export class PuzzleRepository {
       where: { id: puzzleId, collectionId },
       include: PUZZLE_INCLUDE,
     }) as Promise<PuzzleRow | null>;
+  }
+
+  /**
+   * Returns the template snapshot field modes of a collection, or null when the
+   * collection does not exist.
+   */
+  async findTemplateModes(collectionId: string): Promise<TemplateFlags | null> {
+    const collection = await this.prisma.collection.findUnique({
+      where: { id: collectionId },
+      select: { templateSnapshot: SNAPSHOT_SELECT },
+    });
+    return collection?.templateSnapshot ?? null;
   }
 
   /**
