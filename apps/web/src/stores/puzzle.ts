@@ -55,6 +55,32 @@ export const usePuzzleStore = defineStore('puzzle', {
       if (idx !== -1) this.puzzles[idx] = updated;
     },
 
+    /**
+     * Calls a final coordinates route (propose, withdraw or reject, validate, set)
+     * and stores the returned puzzle.
+     */
+    async changeFinal(
+      collectionId: string,
+      puzzleId: string,
+      action: 'propose' | 'withdraw' | 'validate' | 'set',
+      coords?: string | null,
+    ): Promise<void> {
+      const base = `${BASE_URL}/collections/${collectionId}/puzzles/${puzzleId}/final`;
+      const request = {
+        propose: { url: `${base}/proposal`, method: 'POST', body: { coords } },
+        withdraw: { url: `${base}/proposal`, method: 'DELETE' },
+        validate: { url: `${base}/validate`, method: 'POST' },
+        set: { url: base, method: 'PUT', body: { coords: coords ?? null } },
+      }[action];
+      const updated = await apiFetch<Puzzle>(request.url, {
+        method: request.method as 'POST' | 'PUT' | 'DELETE',
+        ...('body' in request && { body: request.body }),
+      });
+      this.current = updated;
+      const idx = this.puzzles.findIndex((p) => p.id === puzzleId);
+      if (idx !== -1) this.puzzles[idx] = updated;
+    },
+
     /** Deletes a puzzle. */
     async delete(collectionId: string, puzzleId: string): Promise<void> {
       await apiFetch(

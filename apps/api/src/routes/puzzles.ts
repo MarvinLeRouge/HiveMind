@@ -2,7 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { PuzzleRepository } from '../repositories/puzzle.repository.js';
-import { PuzzleService } from '../services/puzzle.service.js';
+import {
+  PuzzleService,
+  type FilteredPuzzle,
+} from '../services/puzzle.service.js';
+import { FinalCoordsService } from '../services/final-coords.service.js';
 import { authenticate } from '../middlewares/authenticate.js';
 import { requireMember } from '../middlewares/requireMember.js';
 import { requireOwner } from '../middlewares/requireOwner.js';
@@ -14,41 +18,38 @@ import {
   updatePuzzleBodySchema,
   puzzleSchema,
   puzzleListSchema,
+  proposeFinalBodySchema,
+  setFinalBodySchema,
 } from './puzzle.schemas.js';
 import { collectionIdParamSchema } from './collection.schemas.js';
 
-/** Serializes a FilteredPuzzle to the API response shape. */
-function serializePuzzle(p: {
-  id: string;
-  collectionId: string;
-  sortOrder: number;
-  title: string;
-  description?: string | null;
-  status: string;
-  workers: { id: string; username: string }[];
-  checkerUrl: string | null;
-  updatedAt: Date;
-  gcCode?: string | null;
-  difficulty?: number | null;
-  terrain?: number | null;
-  lat?: number | null;
-  lon?: number | null;
-  hint?: string | null;
-  spoiler?: string | null;
-  customFields?: unknown;
-}) {
-  return { ...p, updatedAt: p.updatedAt.toISOString() };
+/** Serializes a FilteredPuzzle to the API response shape (dates as ISO strings). */
+function serializePuzzle({ final, ...p }: FilteredPuzzle) {
+  return {
+    ...p,
+    updatedAt: p.updatedAt.toISOString(),
+    ...(final && {
+      final: {
+        ...final,
+        status: final.status as 'none' | 'pending' | 'validated',
+        proposedAt: final.proposedAt?.toISOString() ?? null,
+        validatedAt: final.validatedAt?.toISOString() ?? null,
+      },
+    }),
+  };
 }
 
 /**
  * Puzzle routes — all mounted under the /collections prefix.
- * Handles CRUD, bulk reorder, and claim/unclaim.
+ * Handles CRUD, bulk reorder, claim/unclaim and final coordinates.
  */
 export default async function puzzleRoutes(
   app: FastifyInstance,
 ): Promise<void> {
   const typed = app.withTypeProvider<ZodTypeProvider>();
-  const service = new PuzzleService(new PuzzleRepository(app.prisma));
+  const repo = new PuzzleRepository(app.prisma);
+  const service = new PuzzleService(repo);
+  const finalService = new FinalCoordsService(repo);
 
   // ── GET /collections/:id/puzzles ──────────────────────────────────────────
   typed.get('/:id/puzzles', {
@@ -215,6 +216,99 @@ export default async function puzzleRoutes(
         request.user.sub,
       );
       return reply.status(204).send({});
+    },
+  });
+
+  const finalErrors = {
+    400: errorSchema,
+    403: errorSchema,
+    404: errorSchema,
+    409: errorSchema,
+  };
+
+  // ── POST /collections/:id/puzzles/:pid/final/proposal ─────────────────────
+  typed.post('/:id/puzzles/:pid/final/proposal', {
+    schema: {
+      tags: ['puzzles'],
+      summary:
+        'Propose final coordinates (member; 409 while a proposal is pending or once validated)',
+      security: [{ bearerAuth: [] }],
+      params: puzzleParamsSchema,
+      body: proposeFinalBodySchema,
+      response: { 200: puzzleSchema, ...finalErrors },
+    },
+    preHandler: [authenticate, requireMember],
+    handler: async (request, reply) => {
+      const puzzle = await finalService.propose(
+        request.resolvedCollectionId!,
+        request.params.pid,
+        request.user.sub,
+        request.body.coords,
+      );
+      return reply.send(serializePuzzle(puzzle));
+    },
+  });
+
+  // ── DELETE /collections/:id/puzzles/:pid/final/proposal ───────────────────
+  typed.delete('/:id/puzzles/:pid/final/proposal', {
+    schema: {
+      tags: ['puzzles'],
+      summary:
+        'Withdraw (proposer) or reject (owner) pending final coordinates',
+      security: [{ bearerAuth: [] }],
+      params: puzzleParamsSchema,
+      response: { 200: puzzleSchema, ...finalErrors },
+    },
+    preHandler: [authenticate, requireMember],
+    handler: async (request, reply) => {
+      const puzzle = await finalService.withdraw(
+        request.resolvedCollectionId!,
+        request.params.pid,
+        request.user.sub,
+        request.resolvedMemberRole === 'owner',
+      );
+      return reply.send(serializePuzzle(puzzle));
+    },
+  });
+
+  // ── POST /collections/:id/puzzles/:pid/final/validate ─────────────────────
+  typed.post('/:id/puzzles/:pid/final/validate', {
+    schema: {
+      tags: ['puzzles'],
+      summary: 'Validate pending final coordinates (owner only)',
+      security: [{ bearerAuth: [] }],
+      params: puzzleParamsSchema,
+      response: { 200: puzzleSchema, ...finalErrors },
+    },
+    preHandler: [authenticate, requireOwner],
+    handler: async (request, reply) => {
+      const puzzle = await finalService.validate(
+        request.resolvedCollectionId!,
+        request.params.pid,
+      );
+      return reply.send(serializePuzzle(puzzle));
+    },
+  });
+
+  // ── PUT /collections/:id/puzzles/:pid/final ───────────────────────────────
+  typed.put('/:id/puzzles/:pid/final', {
+    schema: {
+      tags: ['puzzles'],
+      summary:
+        'Set final coordinates as validated, or clear them with null (owner only)',
+      security: [{ bearerAuth: [] }],
+      params: puzzleParamsSchema,
+      body: setFinalBodySchema,
+      response: { 200: puzzleSchema, ...finalErrors },
+    },
+    preHandler: [authenticate, requireOwner],
+    handler: async (request, reply) => {
+      const puzzle = await finalService.set(
+        request.resolvedCollectionId!,
+        request.params.pid,
+        request.body.coords,
+      );
+      return reply.send(serializePuzzle(puzzle));
     },
   });
 }

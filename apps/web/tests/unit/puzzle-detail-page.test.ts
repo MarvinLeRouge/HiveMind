@@ -961,6 +961,24 @@ describe('PuzzleDetailPage interactions', () => {
     expect(input.required).toBe(false);
   });
 
+  it('shows the final coordinates panel when the puzzle returns final coordinates', async () => {
+    const { wrapper, puzzleStore } = await mountPage();
+    puzzleStore.current = {
+      ...puzzleStore.current!,
+      final: {
+        lat: null,
+        lon: null,
+        status: 'none',
+        proposedBy: null,
+        proposedAt: null,
+        validatedAt: null,
+      },
+    };
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Final coordinates');
+  });
+
   it('flags a geocache saved without a position', async () => {
     const { wrapper, puzzleStore } = await mountPage();
     puzzleStore.current = {

@@ -199,5 +199,18 @@
   "lang": {
     "en": "EN",
     "fr": "FR"
+  },
+  "final": {
+    "title": "Final coordinates",
+    "none": "No final coordinates yet.",
+    "pending": "Proposed by {user} on {date}, waiting for the owner's validation.",
+    "validated": "Validated on {date}.",
+    "proposeLabel": "Propose final coordinates",
+    "ownerLabel": "Final coordinates (validated directly, empty to clear)",
+    "propose": "Propose",
+    "save": "Save",
+    "validate": "Validate",
+    "reject": "Reject",
+    "withdraw": "Withdraw my proposal"
   }
 }

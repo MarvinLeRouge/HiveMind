@@ -27,7 +27,18 @@ export type WorkerSummary = Pick<User, 'id' | 'username'>;
 export type PuzzleRow = Puzzle & {
   collection: { templateSnapshot: TemplateFlags };
   workers: { user: WorkerSummary }[];
+  finalProposedBy: WorkerSummary | null;
 };
+
+/** Final coordinates columns written together by a status transition. */
+export interface FinalCoordsData {
+  finalLat: number | null;
+  finalLon: number | null;
+  finalStatus: 'none' | 'pending' | 'validated';
+  finalProposedById: string | null;
+  finalProposedAt: Date | null;
+  finalValidatedAt: Date | null;
+}
 
 /** Input shape for creating a puzzle. */
 export interface CreatePuzzleData {
@@ -85,6 +96,7 @@ const WORKERS_INCLUDE = {
 const PUZZLE_INCLUDE = {
   collection: { select: { templateSnapshot: SNAPSHOT_SELECT } },
   workers: WORKERS_INCLUDE,
+  finalProposedBy: { select: { id: true, username: true } },
 } as const;
 
 /**
@@ -117,6 +129,26 @@ export class PuzzleRepository {
       where: { id: puzzleId, collectionId },
       include: PUZZLE_INCLUDE,
     }) as Promise<PuzzleRow | null>;
+  }
+
+  /**
+   * Writes the final coordinates of a puzzle. With `expectedStatus`, the write only
+   * happens if the puzzle is still in that status (atomic, so two concurrent
+   * proposals cannot both succeed). Returns the number of rows written (0 or 1).
+   */
+  async updateFinal(
+    puzzleId: string,
+    data: FinalCoordsData,
+    expectedStatus?: FinalCoordsData['finalStatus'],
+  ): Promise<number> {
+    const result = await this.prisma.puzzle.updateMany({
+      where: {
+        id: puzzleId,
+        ...(expectedStatus ? { finalStatus: expectedStatus } : {}),
+      },
+      data,
+    });
+    return result.count;
   }
 
   /**

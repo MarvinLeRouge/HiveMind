@@ -235,6 +235,7 @@ Generated automatically from Conventional Commits history.
 - **puzzles:** Store coordinates as lat/lon (FEAT-001)
 - **templates:** Coordinates optional by default and required with a GC code (FEAT-002)
 - **puzzles:** Enforce the template field modes in the API (FEAT-003)
+- **puzzles:** Final coordinates proposed by members and validated by the owner (FEAT-004)
 
 ### Refactoring
 

@@ -72,6 +72,10 @@ Les routes marquees `oui` necessitent un header `Authorization: Bearer <token>` 
 | PATCH | /collections/:id/puzzles/reorder | oui owner | Reordonner en masse |
 | POST | /collections/:id/puzzles/:pid/claim | oui membre | Se declarer en train de travailler |
 | DELETE | /collections/:id/puzzles/:pid/claim | oui membre | Se retirer des travailleurs |
+| POST | /collections/:id/puzzles/:pid/final/proposal | oui membre | Proposer des coordonnées finales (409 tant qu'une proposition attend ou une fois validées) |
+| DELETE | /collections/:id/puzzles/:pid/final/proposal | oui auteur ou owner | Retirer ou rejeter des coordonnées finales en attente |
+| POST | /collections/:id/puzzles/:pid/final/validate | oui owner | Valider des coordonnées finales en attente |
+| PUT | /collections/:id/puzzles/:pid/final | oui owner | Saisir des coordonnées finales validées, ou les effacer |
 
 ## Notes
 

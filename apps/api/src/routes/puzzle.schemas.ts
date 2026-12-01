@@ -76,6 +76,16 @@ export const puzzleSchema = z.object({
   terrain: z.number().nullable().optional(),
   lat: z.number().nullable().optional(),
   lon: z.number().nullable().optional(),
+  final: z
+    .object({
+      lat: z.number().nullable(),
+      lon: z.number().nullable(),
+      status: z.enum(['none', 'pending', 'validated']),
+      proposedBy: z.object({ id: z.string(), username: z.string() }).nullable(),
+      proposedAt: z.string().nullable(),
+      validatedAt: z.string().nullable(),
+    })
+    .optional(),
   hint: z.string().nullable().optional(),
   spoiler: z.string().nullable().optional(),
   customFields: z.unknown().optional(),
@@ -83,3 +93,23 @@ export const puzzleSchema = z.object({
 
 /** Response shape for a list of puzzles. */
 export const puzzleListSchema = z.array(puzzleSchema);
+
+/** Request body for proposing final coordinates. */
+export const proposeFinalBodySchema = z.object({
+  coords: z
+    .string()
+    .min(1)
+    .describe(
+      'Geocaching (N 48° 51.500 E 002° 21.000) or decimal (48.85, 2.35) notation',
+    ),
+});
+
+/** Request body for setting final coordinates directly (owner); null clears them. */
+export const setFinalBodySchema = z.object({
+  coords: z
+    .string()
+    .nullable()
+    .describe(
+      'Same notations as a proposal; null or blank clears the final coordinates',
+    ),
+});

@@ -18,5 +18,7 @@ declare module 'fastify' {
   interface FastifyRequest {
     /** UUID of the collection resolved from the route slug/UUID param by requireMember or requireOwner. */
     resolvedCollectionId?: string;
+    /** Role of the authenticated user in that collection, set by requireMember. */
+    resolvedMemberRole?: string;
   }
 }

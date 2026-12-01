@@ -1,3 +1,13 @@
+/** Final coordinates of a puzzle: proposed by a member, validated by the owner. */
+export interface FinalCoords {
+  lat: number | null;
+  lon: number | null;
+  status: 'none' | 'pending' | 'validated';
+  proposedBy: { id: string; username: string } | null;
+  proposedAt: string | null;
+  validatedAt: string | null;
+}
+
 /** A puzzle resource as returned by the API (template-filtered optional fields). */
 export interface Puzzle {
   id: string;
@@ -14,6 +24,7 @@ export interface Puzzle {
   terrain?: number | null;
   lat?: number | null;
   lon?: number | null;
+  final?: FinalCoords;
   hint?: string | null;
   spoiler?: string | null;
   customFields?: unknown;
