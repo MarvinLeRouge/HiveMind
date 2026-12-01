@@ -239,6 +239,7 @@ Generated automatically from Conventional Commits history.
 - **puzzles:** Final coordinates proposed by members and validated by the owner (FEAT-004)
 - **import:** Rewrite the GPX import for geocaching.com and c:geo exports (FEAT-005)
 - **puzzles:** Reverse-geocode published positions with Nominatim (FEAT-006)
+- **web:** Filter and group puzzles by country, region and department (FEAT-007)
 
 ### Refactoring
 

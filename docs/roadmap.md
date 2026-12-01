@@ -89,5 +89,5 @@
 - [x] FEAT-004 - Final coordinates with a status (none, pending, validated): member proposal locked while pending, owner validation, rejection or direct entry
 - [x] FEAT-005 - Rewrite the GPX import (geocaching.com and c:geo): caches only, cache name as title, encoded hint, published vs corrected position, upsert by GC code, import report
 - [x] FEAT-006 - Reverse-geocode published coordinates with Nominatim (background worker, 1 request/s, status and retry, OSM attribution)
-- [ ] FEAT-007 - Filter and group puzzles by country, region and department
+- [x] FEAT-007 - Filter and group puzzles by country, region and department
 - [ ] FEAT-008 - Map view of a collection (published and final positions)

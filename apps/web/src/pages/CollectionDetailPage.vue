@@ -316,6 +316,106 @@
             </div>
           </form>
 
+          <!-- Location filters and grouping -->
+          <div
+            v-if="showLocationFilters"
+            role="group"
+            :aria-label="t('location.title')"
+            class="mb-3 flex flex-wrap items-end gap-2 text-sm"
+          >
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-muted-foreground">{{
+                t('location.country')
+              }}</span>
+              <select
+                v-model="location.country.value"
+                class="h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
+              >
+                <option value="">{{ t('location.all') }}</option>
+                <option
+                  v-for="o in location.countryOptions.value"
+                  :key="o.value"
+                  :value="o.value"
+                >
+                  {{ o.label }}
+                </option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-muted-foreground">{{
+                t('location.region')
+              }}</span>
+              <select
+                v-model="location.region.value"
+                class="h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
+              >
+                <option value="">{{ t('location.all') }}</option>
+                <option
+                  v-for="o in location.regionOptions.value"
+                  :key="o.value"
+                  :value="o.value"
+                >
+                  {{ o.label }}
+                </option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-muted-foreground">{{
+                t('location.department')
+              }}</span>
+              <select
+                v-model="location.department.value"
+                class="h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
+              >
+                <option value="">{{ t('location.all') }}</option>
+                <option
+                  v-for="o in location.departmentOptions.value"
+                  :key="o.value"
+                  :value="o.value"
+                >
+                  {{ o.label }}
+                </option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-muted-foreground">{{
+                t('location.groupBy')
+              }}</span>
+              <select
+                v-model="location.groupBy.value"
+                class="h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
+              >
+                <option value="">{{ t('location.noGrouping') }}</option>
+                <option value="country">{{ t('location.country') }}</option>
+                <option value="region">{{ t('location.region') }}</option>
+                <option value="department">
+                  {{ t('location.department') }}
+                </option>
+              </select>
+            </label>
+            <button
+              v-if="location.isActive.value"
+              type="button"
+              class="h-9 rounded-md border px-3 hover:bg-accent"
+              @click="location.reset()"
+            >
+              {{ t('location.reset') }}
+            </button>
+            <p
+              v-if="location.isActive.value"
+              class="w-full text-xs text-muted-foreground"
+              data-testid="location-summary"
+            >
+              {{
+                t('location.count', {
+                  shown: location.filtered.value.length,
+                  total: puzzles.length,
+                })
+              }}
+              <span v-if="isOwner"> · {{ t('location.reorderDisabled') }}</span>
+            </p>
+          </div>
+
           <!-- Puzzle list -->
           <div
             v-if="puzzles.length === 0"
@@ -329,72 +429,88 @@
             </p>
           </div>
 
-          <ul
+          <section
+            v-for="group in location.groups.value"
             v-else
-            aria-label="Puzzle list"
-            class="zebra overflow-hidden rounded-md border divide-y"
+            :key="group.key"
+            class="mb-4"
           >
-            <li
-              v-for="(puzzle, index) in puzzles"
-              :key="puzzle.id"
-              class="flex items-center gap-3 px-4 py-3 text-sm transition-colors"
-              :draggable="isOwner"
-              @dragstart="onDragStart(index)"
-              @dragover.prevent
-              @drop="onDrop(index)"
+            <h2
+              v-if="location.groupBy.value"
+              class="mb-1 text-sm font-medium text-muted-foreground"
             >
-              <span
-                v-if="isOwner"
-                aria-hidden="true"
-                class="cursor-grab select-none text-muted-foreground"
-                :title="t('puzzle.dragToReorder')"
+              {{ group.label ?? t('location.noAddress') }}
+              ({{ group.puzzles.length }})
+            </h2>
+            <ul
+              aria-label="Puzzle list"
+              class="zebra overflow-hidden rounded-md border divide-y"
+            >
+              <li
+                v-for="(puzzle, index) in group.puzzles"
+                :key="puzzle.id"
+                class="flex items-center gap-3 px-4 py-3 text-sm transition-colors"
+                :draggable="canReorder"
+                @dragstart="onDragStart(index)"
+                @dragover.prevent
+                @drop="onDrop(index)"
               >
-                ⠿
-              </span>
-              <div v-if="isOwner" class="flex flex-col">
-                <button
-                  :disabled="index === 0"
-                  :aria-label="t('puzzle.moveUp')"
-                  class="flex h-4 w-4 items-center justify-center rounded text-muted-foreground hover:text-foreground disabled:opacity-30 focus:outline-hidden focus:ring-2 focus:ring-ring"
-                  @click.stop="moveUp(index)"
+                <span
+                  v-if="canReorder"
+                  aria-hidden="true"
+                  class="cursor-grab select-none text-muted-foreground"
+                  :title="t('puzzle.dragToReorder')"
                 >
-                  <span aria-hidden="true" class="text-[10px] leading-none"
-                    >▲</span
+                  ⠿
+                </span>
+                <div v-if="canReorder" class="flex flex-col">
+                  <button
+                    :disabled="index === 0"
+                    :aria-label="t('puzzle.moveUp')"
+                    class="flex h-4 w-4 items-center justify-center rounded text-muted-foreground hover:text-foreground disabled:opacity-30 focus:outline-hidden focus:ring-2 focus:ring-ring"
+                    @click.stop="moveUp(index)"
                   >
-                </button>
-                <button
-                  :disabled="index === puzzles.length - 1"
-                  :aria-label="t('puzzle.moveDown')"
-                  class="flex h-4 w-4 items-center justify-center rounded text-muted-foreground hover:text-foreground disabled:opacity-30 focus:outline-hidden focus:ring-2 focus:ring-ring"
-                  @click.stop="moveDown(index)"
+                    <span aria-hidden="true" class="text-[10px] leading-none"
+                      >▲</span
+                    >
+                  </button>
+                  <button
+                    :disabled="index === puzzles.length - 1"
+                    :aria-label="t('puzzle.moveDown')"
+                    class="flex h-4 w-4 items-center justify-center rounded text-muted-foreground hover:text-foreground disabled:opacity-30 focus:outline-hidden focus:ring-2 focus:ring-ring"
+                    @click.stop="moveDown(index)"
+                  >
+                    <span aria-hidden="true" class="text-[10px] leading-none"
+                      >▼</span
+                    >
+                  </button>
+                </div>
+                <PuzzleStatusBadge :status="puzzle.status" />
+                <RouterLink
+                  :to="`/collections/${collectionId}/puzzles/${puzzle.id}`"
+                  class="flex-1 font-medium hover:underline"
                 >
-                  <span aria-hidden="true" class="text-[10px] leading-none"
-                    >▼</span
-                  >
-                </button>
-              </div>
-              <PuzzleStatusBadge :status="puzzle.status" />
-              <RouterLink
-                :to="`/collections/${collectionId}/puzzles/${puzzle.id}`"
-                class="flex-1 font-medium hover:underline"
-              >
-                {{ puzzle.title }}
-              </RouterLink>
-              <span
-                v-if="puzzle.workers.length > 0"
-                class="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary"
-              >
-                {{
-                  puzzle.workers.some((w) => w.id === currentUserId)
-                    ? t('puzzle.you')
-                    : t('puzzle.claimed')
-                }}
-              </span>
-              <span v-if="puzzle.gcCode" class="text-xs text-muted-foreground">
-                {{ puzzle.gcCode }}
-              </span>
-            </li>
-          </ul>
+                  {{ puzzle.title }}
+                </RouterLink>
+                <span
+                  v-if="puzzle.workers.length > 0"
+                  class="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary"
+                >
+                  {{
+                    puzzle.workers.some((w) => w.id === currentUserId)
+                      ? t('puzzle.you')
+                      : t('puzzle.claimed')
+                  }}
+                </span>
+                <span
+                  v-if="puzzle.gcCode"
+                  class="text-xs text-muted-foreground"
+                >
+                  {{ puzzle.gcCode }}
+                </span>
+              </li>
+            </ul>
+          </section>
         </div>
 
         <!-- ── Desktop members panel ────────────────────────────────────── -->
@@ -505,6 +621,7 @@ import PuzzleStatusBadge from '@/components/PuzzleStatusBadge.vue';
 import MembersPanel from '@/components/MembersPanel.vue';
 import AppSpinner from '@/components/AppSpinner.vue';
 import AppErrorBanner from '@/components/AppErrorBanner.vue';
+import { usePuzzleLocation } from '@/composables/usePuzzleLocation';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -521,6 +638,15 @@ const authUser = auth.user;
 const currentUserId = authUser?.id;
 
 const template = computed(() => current.value?.templateSnapshot ?? null);
+
+// Location filters and grouping (addresses found by reverse geocoding)
+const location = usePuzzleLocation(puzzles);
+const showLocationFilters = computed(
+  () =>
+    template.value?.coordsMode !== 'disabled' && location.hasLocations.value,
+);
+// Moving a puzzle inside a filtered or grouped view would give a confusing order
+const canReorder = computed(() => isOwner.value && !location.isActive.value);
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
