@@ -5,6 +5,8 @@ import type {
 } from '../repositories/puzzle.repository.js';
 import { parseCoords } from '../lib/coords.js';
 import { assertImportPositions } from './puzzle.service.js';
+import { applyImportFieldModes } from '../lib/field-modes.js';
+import type { ImportResult } from './gpx-import.service.js';
 
 /** Maps a CSV column name to a target puzzle field name. */
 export type ColumnMapping = Record<string, string>;
@@ -30,15 +32,16 @@ export class CsvImportService {
   constructor(private readonly repo: PuzzleRepository) {}
 
   /**
-   * Imports CSV rows as puzzles in the given collection.
-   * Returns the number of puzzles created.
+   * Imports CSV rows as puzzles in the given collection, applying the template
+   * field modes (disabled fields dropped, missing required fields: 400).
    * Rows where the mapped title value is empty are skipped silently.
+   * Throws 404 if the collection does not exist.
    */
   async import(
     collectionId: string,
     csvContent: string,
     mapping: ColumnMapping,
-  ): Promise<number> {
+  ): Promise<ImportResult> {
     // Validate that at least one column is mapped to 'title'
     const hasTitleMapping = Object.values(mapping).includes('title');
     if (!hasTitleMapping) {
@@ -59,7 +62,7 @@ export class CsvImportService {
       throw Object.assign(new Error('Invalid CSV file'), { statusCode: 400 });
     }
 
-    if (records.length === 0) return 0;
+    if (records.length === 0) return { created: 0, ignoredFields: [] };
 
     const startOrder = await this.repo.findNextSortOrder(collectionId);
 
@@ -93,16 +96,27 @@ export class CsvImportService {
           typeof p.title === 'string' && p.title.length > 0,
       );
 
-    if (puzzles.length === 0) return 0;
+    if (puzzles.length === 0) return { created: 0, ignoredFields: [] };
+
+    const modes = await this.repo.findTemplateModes(collectionId);
+    if (!modes) {
+      throw Object.assign(new Error('Collection not found'), {
+        statusCode: 404,
+      });
+    }
+    const { rows, ignoredFields } = applyImportFieldModes(modes, puzzles);
 
     assertImportPositions(
-      puzzles.map((p) => ({
+      rows.map((p) => ({
         label: p.title,
         gcCode: p['gcCode'] as string | undefined,
         hasPosition: p['lat'] !== undefined,
       })),
     );
 
-    return this.repo.createMany(puzzles as unknown as CreatePuzzleData[]);
+    const created = await this.repo.createMany(
+      rows as unknown as CreatePuzzleData[],
+    );
+    return { created, ignoredFields };
   }
 }

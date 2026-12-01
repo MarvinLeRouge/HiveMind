@@ -4,6 +4,15 @@ import type { PuzzleRepository } from '../../src/repositories/puzzle.repository.
 
 const collectionId = 'col-uuid-1';
 
+const OPTIONAL_MODES = {
+  gcCodeMode: 'optional',
+  difficultyMode: 'optional',
+  terrainMode: 'optional',
+  coordsMode: 'optional',
+  hintMode: 'optional',
+  spoilerMode: 'optional',
+};
+
 const SIMPLE_CSV = `title,gcCode,difficulty,terrain,coords
 Cache A,GC11111,2,1.5,48.5 2.5
 Cache B,GC22222,3,2,48.6 2.6`;
@@ -18,6 +27,7 @@ const MAPPING = {
 
 function makeRepo(overrides: Partial<PuzzleRepository> = {}): PuzzleRepository {
   return {
+    findTemplateModes: vi.fn().mockResolvedValue(OPTIONAL_MODES),
     findNextSortOrder: vi.fn().mockResolvedValue(0),
     createMany: vi.fn().mockResolvedValue(2),
     ...overrides,
@@ -31,7 +41,7 @@ describe('CsvImportService.import', () => {
 
     const count = await service.import(collectionId, SIMPLE_CSV, MAPPING);
 
-    expect(count).toBe(2);
+    expect(count).toEqual({ created: 2, ignoredFields: [] });
     expect(repo.createMany).toHaveBeenCalledWith(
       expect.arrayContaining([
         expect.objectContaining({
@@ -124,7 +134,7 @@ Cache C,GC3,`;
 
     const count = await service.import(collectionId, csv, mapping);
 
-    expect(count).toBe(0);
+    expect(count).toEqual({ created: 0, ignoredFields: [] });
     expect(repo.createMany).not.toHaveBeenCalled();
   });
 
@@ -168,5 +178,32 @@ Cache C,GC3,`;
     await expect(
       service.import(collectionId, '"unclosed quote', { title: 'title' }),
     ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it('refuses rows missing a field required by the template', async () => {
+    const repo = makeRepo({
+      findTemplateModes: vi
+        .fn()
+        .mockResolvedValue({ ...OPTIONAL_MODES, difficultyMode: 'required' }),
+    });
+    const service = new CsvImportService(repo);
+
+    await expect(
+      service.import(collectionId, 'title\nCache A', { title: 'title' }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message: expect.stringContaining('Cache A (difficulty)'),
+    });
+  });
+
+  it('throws 404 when the collection does not exist', async () => {
+    const repo = makeRepo({
+      findTemplateModes: vi.fn().mockResolvedValue(null),
+    });
+    const service = new CsvImportService(repo);
+
+    await expect(
+      service.import(collectionId, SIMPLE_CSV, MAPPING),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 });

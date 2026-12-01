@@ -6,6 +6,7 @@ import type {
   UpdatePuzzleData,
 } from '../repositories/puzzle.repository.js';
 import { parseCoords, type LatLon } from '../lib/coords.js';
+import { assertFieldModes } from '../lib/field-modes.js';
 
 /** Valid forward-only status transitions for a puzzle. */
 const STATUS_TRANSITIONS: Record<string, string[]> = {
@@ -94,6 +95,13 @@ export class PuzzleService {
     collectionId: string,
     data: CreatePuzzleInput,
   ): Promise<FilteredPuzzle> {
+    const modes = await this.repo.findTemplateModes(collectionId);
+    if (!modes) {
+      throw Object.assign(new Error('Collection not found'), {
+        statusCode: 404,
+      });
+    }
+    assertFieldModes(modes, data, false);
     const { coords, ...rest } = data;
     const position = coords?.trim() ? toPosition(coords) : {};
     assertPositionWithGcCode(rest.gcCode, 'lat' in position);
@@ -132,6 +140,7 @@ export class PuzzleService {
       }
     }
 
+    assertFieldModes(puzzle.collection.templateSnapshot, data, true);
     const { coords, ...rest } = data;
     const position =
       coords === undefined

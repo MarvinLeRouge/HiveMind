@@ -11,7 +11,11 @@ import { requireOwner } from '../middlewares/requireOwner.js';
 import { errorSchema } from './auth.schemas.js';
 import { collectionIdParamSchema } from './collection.schemas.js';
 
-const importResultSchema = z.object({ created: z.number() });
+const importResultSchema = z.object({
+  created: z.number(),
+  // Fields present in the file but disabled by the collection template, so not stored
+  ignoredFields: z.array(z.string()),
+});
 
 const csvPreviewSchema = z.object({
   columns: z.array(z.string()),
@@ -76,12 +80,12 @@ export default async function importRoutes(
       const xml = buffer.toString('utf-8');
 
       const waypoints = parser.parse(xml);
-      const created = await gpxImportService.import(
-        request.params.id,
+      const result = await gpxImportService.import(
+        request.resolvedCollectionId!,
         waypoints,
       );
 
-      return reply.status(201).send({ created });
+      return reply.status(201).send(result);
     },
   });
 
@@ -170,13 +174,13 @@ export default async function importRoutes(
         });
       }
 
-      const created = await csvImportService.import(
-        request.params.id,
+      const result = await csvImportService.import(
+        request.resolvedCollectionId!,
         csvContent,
         mapping,
       );
 
-      return reply.status(201).send({ created });
+      return reply.status(201).send(result);
     },
   });
 }

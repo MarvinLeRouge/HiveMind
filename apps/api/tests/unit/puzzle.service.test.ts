@@ -55,6 +55,7 @@ function makeRepo(overrides: Partial<PuzzleRepository> = {}): PuzzleRepository {
   return {
     findAllByCollection: vi.fn().mockResolvedValue([makePuzzle()]),
     findById: vi.fn().mockResolvedValue(null),
+    findTemplateModes: vi.fn().mockResolvedValue(allFlags),
     findNextSortOrder: vi.fn().mockResolvedValue(0),
     create: vi.fn().mockResolvedValue(makePuzzle()),
     update: vi.fn().mockResolvedValue(makePuzzle()),
@@ -181,6 +182,40 @@ describe('PuzzleService.create', () => {
     await service.create(collectionId, { title: 'Cache', coords: '  ' });
 
     expect(vi.mocked(repo.create).mock.calls[0]![0]).not.toHaveProperty('lat');
+  });
+
+  it('enforces the template field modes on create', async () => {
+    const repo = makeRepo({
+      findTemplateModes: vi
+        .fn()
+        .mockResolvedValue({
+          ...allFlags,
+          hintMode: 'required',
+          spoilerMode: 'disabled',
+        }),
+    });
+    const service = new PuzzleService(repo);
+
+    await expect(
+      service.create(collectionId, { title: 'Cache', spoiler: 'x' }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message: expect.stringMatching(
+        /disabled by the template: spoiler.*required by the template: hint/,
+      ),
+    });
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it('throws 404 when the collection does not exist', async () => {
+    const repo = makeRepo({
+      findTemplateModes: vi.fn().mockResolvedValue(null),
+    });
+    const service = new PuzzleService(repo);
+
+    await expect(
+      service.create(collectionId, { title: 'Cache' }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   it('throws 400 for a GC code without a position', async () => {
@@ -325,6 +360,29 @@ describe('PuzzleService.update', () => {
     await service.update(collectionId, puzzleId, { status: 'in_progress' });
 
     expect(repo.update).toHaveBeenCalled();
+  });
+
+  it('enforces the template field modes on the written fields of an update', async () => {
+    const puzzle = makePuzzle({
+      collection: {
+        templateSnapshot: {
+          ...allFlags,
+          hintMode: 'required',
+          terrainMode: 'disabled',
+        },
+      },
+    });
+    const repo = makeRepo({ findById: vi.fn().mockResolvedValue(puzzle) });
+    const service = new PuzzleService(repo);
+
+    await expect(
+      service.update(collectionId, puzzleId, { terrain: 2 }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      service.update(collectionId, puzzleId, { hint: '' }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    await service.update(collectionId, puzzleId, { title: 'x', terrain: null });
+    expect(repo.update).toHaveBeenCalledTimes(1);
   });
 
   it('throws 400 for invalid coordinates on update', async () => {
