@@ -55,6 +55,17 @@ export interface CreatePuzzleData {
   hint?: string;
   spoiler?: string;
   customFields?: Record<string, unknown>;
+  finalLat?: number;
+  finalLon?: number;
+  finalStatus?: 'none' | 'pending' | 'validated';
+  finalValidatedAt?: Date;
+}
+
+/** Writes of one import, applied together. */
+export interface ImportWrites {
+  create: CreatePuzzleData[];
+  update: { id: string; data: UpdatePuzzleData }[];
+  finals: { id: string; data: FinalCoordsData }[];
 }
 
 /** Input shape for updating a puzzle's mutable fields. */
@@ -213,6 +224,31 @@ export class PuzzleRepository {
       })),
     });
     return result.count;
+  }
+
+  /**
+   * Applies the creates, updates and final coordinates of an import in one
+   * transaction, so a failing write leaves the collection untouched.
+   */
+  async applyImport(writes: ImportWrites): Promise<void> {
+    await this.prisma.$transaction([
+      ...writes.update.map(({ id, data }) =>
+        this.prisma.puzzle.update({
+          where: { id },
+          data: data as Prisma.PuzzleUpdateInput,
+        }),
+      ),
+      ...writes.finals.map(({ id, data }) =>
+        this.prisma.puzzle.update({ where: { id }, data }),
+      ),
+      ...(writes.create.length
+        ? [
+            this.prisma.puzzle.createMany({
+              data: writes.create as Prisma.PuzzleCreateManyInput[],
+            }),
+          ]
+        : []),
+    ]);
   }
 
   /**

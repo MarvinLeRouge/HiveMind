@@ -97,6 +97,6 @@ Routes marked `✓` require a valid JWT `Authorization: Bearer <token>` header. 
 
 | Method | Route | Auth | Description |
 |--------|-------|------|-------------|
-| POST | /collections/:id/import/gpx | yes owner | Import GPX file |
+| POST | /collections/:id/import/gpx | yes owner | Import or refresh geocaches from a GPX export (geocaching.com, c:geo, GSAK): match by GC code, corrected positions as validated finals, import report |
 | POST | /collections/:id/import/csv/preview | yes owner | Preview CSV columns |
 | POST | /collections/:id/import/csv | yes owner | Import CSV with mapping |

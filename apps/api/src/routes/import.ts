@@ -17,6 +17,20 @@ const importResultSchema = z.object({
   ignoredFields: z.array(z.string()),
 });
 
+const gpxImportReportSchema = importResultSchema.extend({
+  // Existing puzzles refreshed, matched by GC code (or by title without one)
+  updated: z.number(),
+  // Waypoints of the file that are not geocaches (stages, parking, notes)
+  skippedWaypoints: z.number(),
+  // Corrected positions (c:geo, GSAK) stored as validated final coordinates
+  finalsSet: z.number(),
+  // Puzzles whose final coordinates were already pending or set, left untouched
+  finalsSkipped: z.array(z.string()),
+  // Puzzles whose position moved too far in a file that cannot tell published
+  // from corrected positions (geocaching.com), not applied
+  positionsNotApplied: z.array(z.string()),
+});
+
 const csvPreviewSchema = z.object({
   columns: z.array(z.string()),
   // rows uses unknown because column names are dynamic (fast-json-stringify
@@ -42,13 +56,15 @@ export default async function importRoutes(
   typed.post('/:id/import/gpx', {
     schema: {
       tags: ['import'],
-      summary: 'Import puzzles from a GPX pocket-query file (owner only)',
+      summary:
+        'Import or refresh geocaches from a GPX export: geocaching.com, c:geo or GSAK (owner only)',
       security: [{ bearerAuth: [] }],
       params: collectionIdParamSchema,
       response: {
-        201: importResultSchema,
+        201: gpxImportReportSchema,
         400: errorSchema,
         403: errorSchema,
+        404: errorSchema,
       },
       // No body schema — handled by @fastify/multipart
     },
@@ -79,10 +95,10 @@ export default async function importRoutes(
       const buffer = await file.toBuffer();
       const xml = buffer.toString('utf-8');
 
-      const waypoints = parser.parse(xml);
+      const parsed = parser.parse(xml);
       const result = await gpxImportService.import(
         request.resolvedCollectionId!,
-        waypoints,
+        parsed,
       );
 
       return reply.status(201).send(result);

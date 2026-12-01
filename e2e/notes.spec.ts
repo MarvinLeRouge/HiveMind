@@ -115,7 +115,7 @@ test.describe('Notes', () => {
       // hasText filter no longer matches (innerText excludes textarea values),
       // so scope to the notes <ul> instead of the stale noteItem locator.
       await page.locator('ul').getByRole('textbox').fill('Note edited');
-      await page.getByRole('button', { name: 'Save' }).click();
+      await page.locator('ul').getByRole('button', { name: 'Save' }).click();
       await expect(page.getByText('Note edited')).toBeVisible();
     });
 
