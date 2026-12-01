@@ -4,6 +4,7 @@ import type {
   CreatePuzzleData,
 } from '../repositories/puzzle.repository.js';
 import { parseCoords } from '../lib/coords.js';
+import { geoQueueFields } from '../lib/geo-queue.js';
 import { assertImportPositions } from './puzzle.service.js';
 import { applyImportFieldModes } from '../lib/field-modes.js';
 import type { ImportResult } from './gpx-import.service.js';
@@ -114,8 +115,11 @@ export class CsvImportService {
       })),
     );
 
+    // Queued for geocoding after the template modes, which may drop the position
     const created = await this.repo.createMany(
-      rows as unknown as CreatePuzzleData[],
+      rows.map((r) =>
+        r['lat'] !== undefined ? { ...r, ...geoQueueFields(true) } : r,
+      ) as unknown as CreatePuzzleData[],
     );
     return { created, ignoredFields };
   }

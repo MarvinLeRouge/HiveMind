@@ -81,6 +81,20 @@ export const usePuzzleStore = defineStore('puzzle', {
       if (idx !== -1) this.puzzles[idx] = updated;
     },
 
+    /** Queues the puzzle position for reverse geocoding again and stores the puzzle. */
+    async requeueGeocoding(
+      collectionId: string,
+      puzzleId: string,
+    ): Promise<void> {
+      const updated = await apiFetch<Puzzle>(
+        `${BASE_URL}/collections/${collectionId}/puzzles/${puzzleId}/geocode`,
+        { method: 'POST' },
+      );
+      this.current = updated;
+      const idx = this.puzzles.findIndex((p) => p.id === puzzleId);
+      if (idx !== -1) this.puzzles[idx] = updated;
+    },
+
     /** Deletes a puzzle. */
     async delete(collectionId: string, puzzleId: string): Promise<void> {
       await apiFetch(

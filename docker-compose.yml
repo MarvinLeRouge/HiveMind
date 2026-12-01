@@ -11,6 +11,9 @@ services:
       - ./packages/shared/src:/app/packages/shared/src
     env_file:
       - ./apps/api/.env
+    environment:
+      # Same as production: positions are reverse-geocoded with Nominatim
+      GEOCODING_ENABLED: "true"
     depends_on:
       db:
         condition: service_healthy

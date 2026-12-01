@@ -1,3 +1,5 @@
+import type { GeoAddress } from '../lib/nominatim.js';
+import type { GeoQueueFields } from '../lib/geo-queue.js';
 import type {
   PrismaClient,
   Puzzle,
@@ -41,7 +43,7 @@ export interface FinalCoordsData {
 }
 
 /** Input shape for creating a puzzle. */
-export interface CreatePuzzleData {
+export interface CreatePuzzleData extends Partial<GeoQueueFields> {
   collectionId: string;
   sortOrder: number;
   title: string;
@@ -69,7 +71,7 @@ export interface ImportWrites {
 }
 
 /** Input shape for updating a puzzle's mutable fields. */
-export interface UpdatePuzzleData {
+export interface UpdatePuzzleData extends Partial<GeoQueueFields> {
   title?: string;
   description?: string | null;
   status?: string;
@@ -160,6 +162,51 @@ export class PuzzleRepository {
       data,
     });
     return result.count;
+  }
+
+  /**
+   * Returns the oldest puzzle waiting for reverse geocoding, or null.
+   */
+  async findNextToGeocode(): Promise<{
+    id: string;
+    lat: number;
+    lon: number;
+    geoAttempts: number;
+  } | null> {
+    const puzzle = await this.prisma.puzzle.findFirst({
+      where: { geoStatus: 'pending', lat: { not: null }, lon: { not: null } },
+      orderBy: { updatedAt: 'asc' },
+      select: { id: true, lat: true, lon: true, geoAttempts: true },
+    });
+    return puzzle as {
+      id: string;
+      lat: number;
+      lon: number;
+      geoAttempts: number;
+    } | null;
+  }
+
+  /**
+   * Stores a geocoding outcome, only if the position is still the one that was
+   * geocoded (it may have moved meanwhile, which re-queued the puzzle).
+   */
+  async saveGeocoding(
+    puzzleId: string,
+    position: { lat: number; lon: number },
+    data:
+      | ({ geoStatus: 'done' } & GeoAddress)
+      | { geoStatus: 'pending' | 'failed'; geoAttempts: number },
+  ): Promise<void> {
+    await this.prisma.puzzle.updateMany({
+      where: { id: puzzleId, lat: position.lat, lon: position.lon },
+      data: {
+        ...data,
+        ...(data.geoStatus === 'done' && {
+          geocodedAt: new Date(),
+          geoAttempts: 0,
+        }),
+      },
+    });
   }
 
   /**

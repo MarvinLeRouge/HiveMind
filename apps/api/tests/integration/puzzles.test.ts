@@ -1,9 +1,20 @@
 import bcrypt from 'bcryptjs';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { createPrismaClient } from '../../src/lib/prisma-client.js';
 import { buildApp } from '../../src/app.js';
 import { NoopMailerService } from '../../src/services/mailer.service.js';
+import { GeocodingWorker } from '../../src/services/geocoding-worker.js';
+import { PuzzleRepository } from '../../src/repositories/puzzle.repository.js';
+import type { NominatimClient } from '../../src/lib/nominatim.js';
 
 const prisma = createPrismaClient();
 
@@ -772,5 +783,101 @@ describe('final coordinates', () => {
     const { url } = await setup();
     const res = await app.inject({ method: 'POST', url: `${url}/validate` });
     expect(res.statusCode).toBe(401);
+  });
+});
+
+// ── Reverse geocoding ─────────────────────────────────────────────────────────
+
+describe('reverse geocoding', () => {
+  async function geoPuzzle() {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/collections',
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { name: 'Geo', templateId: 'system-template-geocaching' },
+    });
+    const collectionId = res.json().id as string;
+    const created = await app.inject({
+      method: 'POST',
+      url: `/collections/${collectionId}/puzzles`,
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { title: 'Cache', coords: '48.96, 2.88' },
+    });
+    return { collectionId, puzzle: created.json() };
+  }
+
+  it('queues a new position and lets the worker store its address', async () => {
+    const { collectionId, puzzle } = await geoPuzzle();
+    expect(puzzle.geo).toMatchObject({ status: 'pending', city: null });
+
+    const worker = new GeocodingWorker(
+      new PuzzleRepository(prisma),
+      {
+        reverse: vi.fn().mockResolvedValue({
+          geoAddress: null,
+          geoPostcode: '77100',
+          geoCity: 'Meaux',
+          geoDepartment: 'Seine-et-Marne',
+          geoDepartmentCode: '77',
+          geoRegion: 'Île-de-France',
+          geoCountry: 'France',
+          geoCountryCode: 'FR',
+        }),
+      } as unknown as NominatimClient,
+      { warn: vi.fn() },
+    );
+    // Other test files may have left pending puzzles: drain until this one is done
+    for (let i = 0; i < 100; i++) {
+      const row = await prisma.puzzle.findUnique({ where: { id: puzzle.id } });
+      if (row!.geoStatus !== 'pending') break;
+      await worker.processNext();
+    }
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/collections/${collectionId}/puzzles/${puzzle.id}`,
+      headers: { authorization: `Bearer ${userToken}` },
+    });
+    expect(res.json().geo).toMatchObject({
+      status: 'done',
+      city: 'Meaux',
+      departmentCode: '77',
+      countryCode: 'FR',
+    });
+  });
+
+  it('lets the owner queue a puzzle again, and refuses members and puzzles without position', async () => {
+    const { collectionId, puzzle } = await geoPuzzle();
+    await prisma.puzzle.update({
+      where: { id: puzzle.id },
+      data: { geoStatus: 'failed', geoAttempts: 3 },
+    });
+    await prisma.collectionMember.create({
+      data: { collectionId, userId: otherUserId, role: 'member' },
+    });
+    const url = `/collections/${collectionId}/puzzles/${puzzle.id}/geocode`;
+
+    const byMember = await app.inject({
+      method: 'POST',
+      url,
+      headers: { authorization: `Bearer ${otherToken}` },
+    });
+    expect(byMember.statusCode).toBe(403);
+
+    const retried = await app.inject({
+      method: 'POST',
+      url,
+      headers: { authorization: `Bearer ${userToken}` },
+    });
+    expect(retried.statusCode).toBe(200);
+    expect(retried.json().geo.status).toBe('pending');
+
+    const noPosition = (await createPuzzle(userToken, collectionId)).json();
+    const refused = await app.inject({
+      method: 'POST',
+      url: `/collections/${collectionId}/puzzles/${noPosition.id}/geocode`,
+      headers: { authorization: `Bearer ${userToken}` },
+    });
+    expect(refused.statusCode).toBe(400);
   });
 });

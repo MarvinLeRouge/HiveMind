@@ -104,7 +104,7 @@ Sur le VPS, sous `/home/mlr/marvinlerouge.dev/hivemind/`, `compose/` contient un
 
 | Fichier | Chargé par | Contenu | Modèle |
 |---------|------------|---------|--------|
-| `shared/env/app.env` | backend | réglages non secrets : `NODE_ENV`, `PORT`, `CORS_ORIGIN`, `FRONTEND_BASE_URL`, durées de vie des tokens, hôte et options SMTP, `SENTRY_ENVIRONMENT` | [`docker/env/app.env.example`](../docker/env/app.env.example) |
+| `shared/env/app.env` | backend | réglages non secrets : `NODE_ENV`, `PORT`, `CORS_ORIGIN`, `FRONTEND_BASE_URL`, durées de vie des tokens, hôte et options SMTP, `SENTRY_ENVIRONMENT`, `GEOCODING_ENABLED` / `GEOCODING_USER_AGENT` | [`docker/env/app.env.example`](../docker/env/app.env.example) |
 | `shared/env/secrets.env` | backend (en dernier, donc prioritaire), db | `POSTGRES_PASSWORD`, `DATABASE_URL`, secrets JWT, identifiants SMTP, `SEED_ADMIN_*`, DSN Sentry | [`docker/env/secrets.env.example`](../docker/env/secrets.env.example) |
 
 `POSTGRES_PASSWORD` et le mot de passe contenu dans `DATABASE_URL` doivent correspondre : le premier initialise le volume de la base (au premier démarrage uniquement), le second sert à Prisma pour se connecter. L'utilisateur et le nom de la base (`HiveMind`) sont fixés dans le fichier compose.

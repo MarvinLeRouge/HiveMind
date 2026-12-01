@@ -24,9 +24,15 @@ import {
 import { collectionIdParamSchema } from './collection.schemas.js';
 
 /** Serializes a FilteredPuzzle to the API response shape (dates as ISO strings). */
-function serializePuzzle({ final, ...p }: FilteredPuzzle) {
+function serializePuzzle({ final, geo, ...p }: FilteredPuzzle) {
   return {
     ...p,
+    ...(geo && {
+      geo: {
+        ...geo,
+        status: geo.status as 'none' | 'pending' | 'done' | 'failed',
+      },
+    }),
     updatedAt: p.updatedAt.toISOString(),
     ...(final && {
       final: {
@@ -307,6 +313,31 @@ export default async function puzzleRoutes(
         request.resolvedCollectionId!,
         request.params.pid,
         request.body.coords,
+      );
+      return reply.send(serializePuzzle(puzzle));
+    },
+  });
+
+  // ── POST /collections/:id/puzzles/:pid/geocode ────────────────────────────
+  typed.post('/:id/puzzles/:pid/geocode', {
+    schema: {
+      tags: ['puzzles'],
+      summary:
+        'Queue the puzzle position for reverse geocoding again (owner only)',
+      security: [{ bearerAuth: [] }],
+      params: puzzleParamsSchema,
+      response: {
+        200: puzzleSchema,
+        400: errorSchema,
+        403: errorSchema,
+        404: errorSchema,
+      },
+    },
+    preHandler: [authenticate, requireOwner],
+    handler: async (request, reply) => {
+      const puzzle = await service.requeueGeocoding(
+        request.resolvedCollectionId!,
+        request.params.pid,
       );
       return reply.send(serializePuzzle(puzzle));
     },

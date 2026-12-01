@@ -212,5 +212,11 @@
     "validate": "Valider",
     "reject": "Rejeter",
     "withdraw": "Retirer ma proposition"
+  },
+  "geo": {
+    "pending": "Recherche de l'adresse…",
+    "failed": "La recherche d'adresse a échoué.",
+    "retry": "Réessayer",
+    "noAddress": "Pas d'adresse à cette position."
   }
 }

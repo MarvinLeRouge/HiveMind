@@ -76,6 +76,7 @@ Routes marked `✓` require a valid JWT `Authorization: Bearer <token>` header. 
 | DELETE | /collections/:id/puzzles/:pid/final/proposal | yes proposer or owner | Withdraw or reject pending final coordinates |
 | POST | /collections/:id/puzzles/:pid/final/validate | yes owner | Validate pending final coordinates |
 | PUT | /collections/:id/puzzles/:pid/final | yes owner | Set final coordinates as validated, or clear them |
+| POST | /collections/:id/puzzles/:pid/geocode | yes owner | Queue the position for reverse geocoding again (Nominatim) |
 
 ## Notes
 

@@ -7,6 +7,7 @@ import type {
 } from '../repositories/puzzle.repository.js';
 import { parseCoords, type LatLon } from '../lib/coords.js';
 import { assertFieldModes } from '../lib/field-modes.js';
+import { geoQueueFields } from '../lib/geo-queue.js';
 
 /** Valid forward-only status transitions for a puzzle. */
 const STATUS_TRANSITIONS: Record<string, string[]> = {
@@ -36,6 +37,7 @@ export type FilteredPuzzle = {
   lat?: number | null;
   lon?: number | null;
   final?: FinalCoords;
+  geo?: GeoInfo;
   hint?: string | null;
   spoiler?: string | null;
   customFields?: unknown;
@@ -49,6 +51,19 @@ export type FinalCoords = {
   proposedBy: WorkerSummary | null;
   proposedAt: Date | null;
   validatedAt: Date | null;
+};
+
+/** Address of the published position, filled by the geocoding worker. */
+export type GeoInfo = {
+  status: string;
+  address: string | null;
+  postcode: string | null;
+  city: string | null;
+  department: string | null;
+  departmentCode: string | null;
+  region: string | null;
+  country: string | null;
+  countryCode: string | null;
 };
 
 /**
@@ -114,7 +129,9 @@ export class PuzzleService {
     }
     assertFieldModes(modes, data, false);
     const { coords, ...rest } = data;
-    const position = coords?.trim() ? toPosition(coords) : {};
+    const position = coords?.trim()
+      ? { ...toPosition(coords), ...geoQueueFields(true) }
+      : {};
     assertPositionWithGcCode(rest.gcCode, 'lat' in position);
     const sortOrder = await this.repo.findNextSortOrder(collectionId);
     const puzzle = await this.repo.create({
@@ -153,12 +170,12 @@ export class PuzzleService {
 
     assertFieldModes(puzzle.collection.templateSnapshot, data, true);
     const { coords, ...rest } = data;
-    const position =
+    const position: Pick<UpdatePuzzleData, 'lat' | 'lon' | 'geoStatus'> =
       coords === undefined
         ? {}
         : coords?.trim()
-          ? toPosition(coords)
-          : { lat: null, lon: null };
+          ? { ...toPosition(coords), ...geoQueueFields(true) }
+          : { lat: null, lon: null, ...geoQueueFields(false) };
     // Checked only when the request writes one of the two fields, so a puzzle saved
     // before the rule existed can still be edited (status, title...)
     if (data.gcCode !== undefined || coords !== undefined) {
@@ -217,6 +234,25 @@ export class PuzzleService {
     const puzzle = await this.repo.findById(collectionId, puzzleId);
     if (!puzzle) throw this.notFound();
     await this.repo.removeWorker(puzzleId, userId);
+  }
+
+  /**
+   * Queues the puzzle for reverse geocoding again (after a failure, or to refresh
+   * the address). Throws 404 if no puzzle, 400 if it has no position.
+   */
+  async requeueGeocoding(
+    collectionId: string,
+    puzzleId: string,
+  ): Promise<FilteredPuzzle> {
+    const puzzle = await this.repo.findById(collectionId, puzzleId);
+    if (!puzzle) throw this.notFound();
+    if (puzzle.lat == null || puzzle.lon == null) {
+      throw Object.assign(new Error('The puzzle has no position to geocode'), {
+        statusCode: 400,
+      });
+    }
+    const updated = await this.repo.update(puzzleId, geoQueueFields(true));
+    return filterPuzzleFields(updated);
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────
@@ -300,6 +336,17 @@ export function filterPuzzleFields(puzzle: PuzzleRow): FilteredPuzzle {
       proposedBy: puzzle.finalProposedBy,
       proposedAt: puzzle.finalProposedAt,
       validatedAt: puzzle.finalValidatedAt,
+    };
+    result.geo = {
+      status: puzzle.geoStatus,
+      address: puzzle.geoAddress,
+      postcode: puzzle.geoPostcode,
+      city: puzzle.geoCity,
+      department: puzzle.geoDepartment,
+      departmentCode: puzzle.geoDepartmentCode,
+      region: puzzle.geoRegion,
+      country: puzzle.geoCountry,
+      countryCode: puzzle.geoCountryCode,
     };
   }
   if (snap.hintMode !== 'disabled') result.hint = puzzle.hint;

@@ -10,6 +10,7 @@ import type { ParsedCache, ParsedGpx } from './gpx-parser.service.js';
 import { assertImportPositions } from './puzzle.service.js';
 import { applyImportFieldModes } from '../lib/field-modes.js';
 import { distanceMeters, type LatLon } from '../lib/coords.js';
+import { geoQueueFields } from '../lib/geo-queue.js';
 
 /** Outcome of an import: puzzles created and fields dropped because the template disables them. */
 export interface ImportResult {
@@ -166,6 +167,9 @@ function refresh(
   } else {
     data.lat = row.lat;
     data.lon = row.lon;
+    if (row.lat !== match.lat || row.lon !== match.lon) {
+      Object.assign(data, geoQueueFields(true));
+    }
   }
   return data;
 }
@@ -187,6 +191,7 @@ function newPuzzle(
       hint,
       lat,
       lon,
+      ...(lat !== undefined && geoQueueFields(true)),
     }).filter(([, v]) => v !== undefined),
   ) as unknown as CreatePuzzleData;
 }
