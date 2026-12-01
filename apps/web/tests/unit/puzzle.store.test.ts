@@ -77,6 +77,40 @@ describe('usePuzzleStore', () => {
     });
   });
 
+  describe('changeFinal', () => {
+    const base = '/collections/col-1/puzzles/pzl-1/final';
+
+    it.each([
+      [
+        'propose',
+        '48, 2',
+        `${base}/proposal`,
+        { method: 'POST', body: { coords: '48, 2' } },
+      ],
+      ['withdraw', undefined, `${base}/proposal`, { method: 'DELETE' }],
+      ['validate', undefined, `${base}/validate`, { method: 'POST' }],
+      ['set', null, base, { method: 'PUT', body: { coords: null } }],
+    ] as const)(
+      'calls the %s route and stores the puzzle',
+      async (action, coords, path, options) => {
+        const updated = { ...mockPuzzle, title: action };
+        mockFetch.mockResolvedValueOnce(updated);
+        const store = usePuzzleStore();
+        store.puzzles = [mockPuzzle];
+
+        await store.changeFinal('col-1', 'pzl-1', action, coords);
+
+        expect(mockFetch).toHaveBeenCalledWith(
+          expect.stringContaining(path),
+          options,
+        );
+        expect(mockFetch.mock.calls[0]![0]).toMatch(new RegExp(`${path}$`));
+        expect(store.current).toEqual(updated);
+        expect(store.puzzles[0]).toEqual(updated);
+      },
+    );
+  });
+
   describe('delete', () => {
     it('removes the puzzle from the list and clears current', async () => {
       mockFetch.mockResolvedValueOnce(undefined);

@@ -84,7 +84,7 @@
 - [x] FEAT-001 - Structured coordinates: parser (API) and formatter (web) for the geocaching and decimal notations, lat/lon columns, migrate the free-text coords then drop it (unconvertible values kept in the description)
 - [x] FEAT-002 - Coordinates and templates: coordinates optional by default (Generic and GC snapshots migrated), a template enabling the GC code cannot disable coordinates, a GC code requires coordinates
 - [x] FEAT-003 - Enforce every template field mode in the API (required present, disabled rejected on write, dropped on import)
-- [ ] FEAT-004 - Final coordinates with a status (none, pending, validated): member proposal locked while pending, owner validation, rejection or direct entry
+- [x] FEAT-004 - Final coordinates with a status (none, pending, validated): member proposal locked while pending, owner validation, rejection or direct entry
 - [ ] FEAT-005 - Rewrite the GPX import (geocaching.com and c:geo): caches only, cache name as title, encoded hint, published vs corrected position, upsert by GC code, import report
 - [ ] FEAT-006 - Reverse-geocode published coordinates with Nominatim (background worker, 1 request/s, status and retry, OSM attribution)
 - [ ] FEAT-007 - Filter and group puzzles by country, region and department

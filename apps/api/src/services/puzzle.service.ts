@@ -35,9 +35,20 @@ export type FilteredPuzzle = {
   terrain?: number | null;
   lat?: number | null;
   lon?: number | null;
+  final?: FinalCoords;
   hint?: string | null;
   spoiler?: string | null;
   customFields?: unknown;
+};
+
+/** Final coordinates of a puzzle with their validation status. */
+export type FinalCoords = {
+  lat: number | null;
+  lon: number | null;
+  status: string;
+  proposedBy: WorkerSummary | null;
+  proposedAt: Date | null;
+  validatedAt: Date | null;
 };
 
 /**
@@ -248,7 +259,7 @@ export function assertImportPositions(
 }
 
 /** Parses position text from a request; throws 400 when it is not valid coordinates. */
-function toPosition(coords: string): LatLon {
+export function toPosition(coords: string): LatLon {
   const position = parseCoords(coords);
   if (!position) {
     throw Object.assign(
@@ -262,7 +273,7 @@ function toPosition(coords: string): LatLon {
 }
 
 /** Strips fields disabled in the collection's template snapshot from the puzzle. */
-function filterPuzzleFields(puzzle: PuzzleRow): FilteredPuzzle {
+export function filterPuzzleFields(puzzle: PuzzleRow): FilteredPuzzle {
   const snap = puzzle.collection.templateSnapshot;
   const result: FilteredPuzzle = {
     id: puzzle.id,
@@ -282,6 +293,14 @@ function filterPuzzleFields(puzzle: PuzzleRow): FilteredPuzzle {
   if (snap.coordsMode !== 'disabled') {
     result.lat = puzzle.lat;
     result.lon = puzzle.lon;
+    result.final = {
+      lat: puzzle.finalLat,
+      lon: puzzle.finalLon,
+      status: puzzle.finalStatus,
+      proposedBy: puzzle.finalProposedBy,
+      proposedAt: puzzle.finalProposedAt,
+      validatedAt: puzzle.finalValidatedAt,
+    };
   }
   if (snap.hintMode !== 'disabled') result.hint = puzzle.hint;
   if (snap.spoilerMode !== 'disabled') result.spoiler = puzzle.spoiler;

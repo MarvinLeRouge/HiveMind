@@ -27,6 +27,7 @@ model User {
   puzzleWorkers       PuzzleWorker[]
   refreshTokens       RefreshToken[]
   verificationTokens  VerificationToken[]
+  finalProposals      Puzzle[]            @relation("FinalProposals")
 }
 
 model RefreshToken {
@@ -127,12 +128,20 @@ model Puzzle {
   terrain      Float?
   lat          Float?
   lon          Float?
+  // Final coordinates: proposed by a member (pending), then validated by the owner
+  finalLat          Float?
+  finalLon          Float?
+  finalStatus       String    @default("none") // "none"|"pending"|"validated"
+  finalProposedById String?
+  finalProposedAt   DateTime?
+  finalValidatedAt  DateTime?
   hint         String?
   spoiler      String?
   customFields Json?
   updatedAt    DateTime @updatedAt
 
   collection Collection    @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  finalProposedBy User?    @relation("FinalProposals", fields: [finalProposedById], references: [id], onDelete: SetNull)
   workers    PuzzleWorker[]
   notes      Note[]
   attempts   Attempt[]

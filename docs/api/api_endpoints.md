@@ -72,6 +72,10 @@ Routes marked `✓` require a valid JWT `Authorization: Bearer <token>` header. 
 | PATCH | /collections/:id/puzzles/reorder | yes owner | Bulk reorder |
 | POST | /collections/:id/puzzles/:pid/claim | yes member | Add self as worker |
 | DELETE | /collections/:id/puzzles/:pid/claim | yes member | Remove self as worker |
+| POST | /collections/:id/puzzles/:pid/final/proposal | yes member | Propose final coordinates (409 while pending or once validated) |
+| DELETE | /collections/:id/puzzles/:pid/final/proposal | yes proposer or owner | Withdraw or reject pending final coordinates |
+| POST | /collections/:id/puzzles/:pid/final/validate | yes owner | Validate pending final coordinates |
+| PUT | /collections/:id/puzzles/:pid/final | yes owner | Set final coordinates as validated, or clear them |
 
 ## Notes
 

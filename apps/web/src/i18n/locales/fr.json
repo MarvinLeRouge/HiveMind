@@ -199,5 +199,18 @@
   "lang": {
     "en": "EN",
     "fr": "FR"
+  },
+  "final": {
+    "title": "Coordonnées finales",
+    "none": "Pas encore de coordonnées finales.",
+    "pending": "Proposées par {user} le {date}, en attente de validation par le propriétaire.",
+    "validated": "Validées le {date}.",
+    "proposeLabel": "Proposer des coordonnées finales",
+    "ownerLabel": "Coordonnées finales (validées directement, vide pour effacer)",
+    "propose": "Proposer",
+    "save": "Enregistrer",
+    "validate": "Valider",
+    "reject": "Rejeter",
+    "withdraw": "Retirer ma proposition"
   }
 }

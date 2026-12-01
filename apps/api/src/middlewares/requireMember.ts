@@ -37,6 +37,8 @@ export async function requireMember(
     },
   });
 
+  request.resolvedMemberRole = membership?.role;
+
   if (!membership) {
     await reply.status(403).send({
       statusCode: 403,

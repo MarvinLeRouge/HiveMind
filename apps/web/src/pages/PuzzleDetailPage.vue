@@ -136,6 +136,15 @@
             </details>
           </div>
         </div>
+
+        <FinalCoordsPanel
+          v-if="current.final"
+          :collection-id="collectionId"
+          :puzzle-id="puzzleId"
+          :final="current.final"
+          :is-owner="collectionStore.isOwner"
+          :current-user-id="currentUserId"
+        />
       </template>
 
       <!-- Edit mode -->
@@ -585,6 +594,7 @@ import { useToastStore } from '@/stores/toast';
 import PuzzleStatusBadge from '@/components/PuzzleStatusBadge.vue';
 import AppSpinner from '@/components/AppSpinner.vue';
 import AppErrorBanner from '@/components/AppErrorBanner.vue';
+import FinalCoordsPanel from '@/components/FinalCoordsPanel.vue';
 import { STATUS_NEXT } from '@/types/puzzle';
 import { formatCoords } from '@/lib/coords';
 import type { Note } from '@/types/note';

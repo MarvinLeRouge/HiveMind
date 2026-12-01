@@ -653,3 +653,124 @@ describe('DELETE /collections/:id/puzzles/:pid/claim', () => {
     expect(res.statusCode).toBe(401);
   });
 });
+
+// ── Final coordinates ─────────────────────────────────────────────────────────
+
+describe('final coordinates', () => {
+  async function setup() {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/collections',
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { name: 'Finals', templateId: 'system-template-geocaching' },
+    });
+    const collectionId = res.json().id as string;
+    await prisma.collectionMember.create({
+      data: { collectionId, userId: otherUserId, role: 'member' },
+    });
+    const puzzleId = (await createPuzzle(userToken, collectionId)).json()
+      .id as string;
+    const url = `/collections/${collectionId}/puzzles/${puzzleId}/final`;
+    return { collectionId, puzzleId, url };
+  }
+
+  const call = (
+    method: 'POST' | 'PUT' | 'DELETE',
+    url: string,
+    token: string,
+    payload?: object,
+  ) =>
+    app.inject({
+      method,
+      url,
+      headers: { authorization: `Bearer ${token}` },
+      ...(payload && { payload }),
+    });
+
+  it('runs the proposal, lock, validation flow', async () => {
+    const { url } = await setup();
+
+    const proposed = await call('POST', `${url}/proposal`, otherToken, {
+      coords: '48.5, 2.5',
+    });
+    expect(proposed.statusCode).toBe(200);
+    expect(proposed.json().final).toMatchObject({
+      lat: 48.5,
+      lon: 2.5,
+      status: 'pending',
+      proposedBy: { id: otherUserId },
+    });
+
+    const locked = await call('POST', `${url}/proposal`, userToken, {
+      coords: '49, 3',
+    });
+    expect(locked.statusCode).toBe(409);
+    expect(locked.json().message).toMatch(/pending owner validation/);
+
+    const byMember = await call('POST', `${url}/validate`, otherToken);
+    expect(byMember.statusCode).toBe(403);
+
+    const validated = await call('POST', `${url}/validate`, userToken);
+    expect(validated.statusCode).toBe(200);
+    expect(validated.json().final).toMatchObject({
+      status: 'validated',
+      lat: 48.5,
+    });
+    expect(validated.json().final.validatedAt).toEqual(expect.any(String));
+  });
+
+  it('lets the owner reject a proposal so another member can propose', async () => {
+    const { url } = await setup();
+    await call('POST', `${url}/proposal`, otherToken, { coords: '48.5, 2.5' });
+
+    const rejected = await call('DELETE', `${url}/proposal`, userToken);
+    expect(rejected.statusCode).toBe(200);
+    expect(rejected.json().final).toMatchObject({ status: 'none', lat: null });
+
+    const again = await call('POST', `${url}/proposal`, otherToken, {
+      coords: '49, 3',
+    });
+    expect(again.json().final.status).toBe('pending');
+  });
+
+  it('lets the owner set and clear final coordinates directly', async () => {
+    const { url } = await setup();
+
+    const set = await call('PUT', url, userToken, {
+      coords: 'N 48° 51.500 E 002° 21.000',
+    });
+    expect(set.json().final).toMatchObject({
+      status: 'validated',
+      lat: 48.858333,
+    });
+
+    const byMember = await call('PUT', url, otherToken, { coords: '49, 3' });
+    expect(byMember.statusCode).toBe(403);
+
+    const cleared = await call('PUT', url, userToken, { coords: null });
+    expect(cleared.json().final).toMatchObject({ status: 'none', lat: null });
+  });
+
+  it('returns 400 for invalid coordinates and 404 for an unknown puzzle', async () => {
+    const { collectionId, url } = await setup();
+
+    const invalid = await call('POST', `${url}/proposal`, otherToken, {
+      coords: 'nowhere',
+    });
+    expect(invalid.statusCode).toBe(400);
+
+    const unknown = await call(
+      'POST',
+      `/collections/${collectionId}/puzzles/00000000-0000-0000-0000-000000000000/final/proposal`,
+      otherToken,
+      { coords: '48, 2' },
+    );
+    expect(unknown.statusCode).toBe(404);
+  });
+
+  it('returns 401 without token', async () => {
+    const { url } = await setup();
+    const res = await app.inject({ method: 'POST', url: `${url}/validate` });
+    expect(res.statusCode).toBe(401);
+  });
+});
