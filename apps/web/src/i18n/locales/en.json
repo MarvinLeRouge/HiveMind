@@ -231,5 +231,14 @@
     "count": "{shown} of {total} puzzles",
     "reorderDisabled": "reset the filters to reorder",
     "noAddress": "No address"
+  },
+  "map": {
+    "title": "Puzzle map",
+    "show": "Map",
+    "list": "List",
+    "final": "Final coordinates",
+    "finalValidated": "validated",
+    "finalPending": "pending validation",
+    "unplaced": "{count} puzzle without position | {count} puzzles without position"
   }
 }

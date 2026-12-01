@@ -9,6 +9,15 @@ import { usePuzzleStore } from '../../src/stores/puzzle';
 import { useAuthStore } from '../../src/stores/auth';
 
 vi.mock('../../src/lib/api-fetch', () => ({ apiFetch: vi.fn() }));
+// The map itself is covered by collection-map.test.ts
+vi.mock('../../src/components/CollectionMap.vue', () => ({
+  // Lets defineAsyncComponent unwrap the default export of the mocked module
+  __esModule: true,
+  default: {
+    name: 'CollectionMap',
+    template: '<div data-testid="map-stub" />',
+  },
+}));
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -606,7 +615,7 @@ describe('CollectionDetailPage owner actions', () => {
   };
 
   async function mountAsOwner(
-    puzzles = [
+    puzzles: object[] = [
       { ...mockPuzzle, id: 'puz-1', title: 'First', sortOrder: 1 },
       { ...mockPuzzle, id: 'puz-2', title: 'Second', sortOrder: 2 },
     ],
@@ -670,6 +679,25 @@ describe('CollectionDetailPage owner actions', () => {
     located('p-2', 'Brest cache', 'Finistère', '29', 'Bretagne'),
     { ...mockPuzzle, id: 'p-3', title: 'Nowhere' },
   ];
+
+  it('offers the map only when a puzzle has a position, and switches to it', async () => {
+    const { wrapper: noPosition } = await mountAsOwner();
+    expect(noPosition.find('[aria-label="Puzzle map"]').exists()).toBe(false);
+    noPosition.unmount();
+
+    const { wrapper } = await mountAsOwner([
+      { ...mockPuzzle, id: 'p-1', title: 'Placed', lat: 48.5, lon: 2.5 },
+    ]);
+    const toggle = wrapper.find('[role="group"][aria-label="Puzzle map"]');
+    const mapButton = toggle.findAll('button').find((b) => b.text() === 'Map')!;
+
+    await mapButton.trigger('click');
+    await flushPromises();
+
+    expect(mapButton.attributes('aria-pressed')).toBe('true');
+    expect(wrapper.find('ul[aria-label="Puzzle list"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
 
   it('hides the location filters when no puzzle has an address', async () => {
     const { wrapper } = await mountAsOwner();

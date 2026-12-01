@@ -90,4 +90,4 @@
 - [x] FEAT-005 - Réécrire l'import GPX (geocaching.com et c:geo) : caches uniquement, nom de la cache comme titre, indice encodé, position publiée ou corrigée, mise à jour par code GC, rapport d'import
 - [x] FEAT-006 - Géocodage inverse des coordonnées publiées avec Nominatim (tâche de fond, 1 requête/s, statut et nouvelles tentatives, attribution OSM)
 - [x] FEAT-007 - Filtrer et regrouper les puzzles par pays, région et département
-- [ ] FEAT-008 - Vue carte d'une collection (positions publiées et finales)
+- [x] FEAT-008 - Vue carte d'une collection (positions publiées et finales)
