@@ -104,7 +104,7 @@ On the VPS, under `/home/mlr/marvinlerouge.dev/hivemind/`, `compose/` holds only
 
 | File | Loaded by | Holds | Template |
 |------|-----------|-------|----------|
-| `shared/env/app.env` | backend | non-secret settings: `NODE_ENV`, `PORT`, `CORS_ORIGIN`, `FRONTEND_BASE_URL`, token lifetimes, SMTP host and options, `SENTRY_ENVIRONMENT` | [`docker/env/app.env.example`](../docker/env/app.env.example) |
+| `shared/env/app.env` | backend | non-secret settings: `NODE_ENV`, `PORT`, `CORS_ORIGIN`, `FRONTEND_BASE_URL`, token lifetimes, SMTP host and options, `SENTRY_ENVIRONMENT`, `GEOCODING_ENABLED` / `GEOCODING_USER_AGENT` | [`docker/env/app.env.example`](../docker/env/app.env.example) |
 | `shared/env/secrets.env` | backend (last, so it wins), db | `POSTGRES_PASSWORD`, `DATABASE_URL`, JWT secrets, SMTP credentials, `SEED_ADMIN_*`, Sentry DSNs | [`docker/env/secrets.env.example`](../docker/env/secrets.env.example) |
 
 `POSTGRES_PASSWORD` and the password inside `DATABASE_URL` must match: the first initialises the database volume (first start only), the second is what Prisma connects with. The database user and name (`HiveMind`) are set in the compose file.

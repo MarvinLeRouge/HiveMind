@@ -76,6 +76,7 @@ Les routes marquees `oui` necessitent un header `Authorization: Bearer <token>` 
 | DELETE | /collections/:id/puzzles/:pid/final/proposal | oui auteur ou owner | Retirer ou rejeter des coordonnées finales en attente |
 | POST | /collections/:id/puzzles/:pid/final/validate | oui owner | Valider des coordonnées finales en attente |
 | PUT | /collections/:id/puzzles/:pid/final | oui owner | Saisir des coordonnées finales validées, ou les effacer |
+| POST | /collections/:id/puzzles/:pid/geocode | oui owner | Relancer le géocodage inverse de la position (Nominatim) |
 
 ## Notes
 

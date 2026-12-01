@@ -102,17 +102,41 @@ describe('GpxImportService.import', () => {
     expect(writesOf(repo).update).toEqual([
       {
         id: 'p-1',
-        data: {
+        data: expect.objectContaining({
           title: 'New title',
           difficulty: 3,
           terrain: 2,
           hint: 'Under the bench',
           lat: 45.0001,
           lon: 5,
-        },
+          // The position moved: queued for geocoding again
+          geoStatus: 'pending',
+        }),
       },
     ]);
+    expect(writesOf(repo).update[0]!.data).not.toHaveProperty('status');
+    expect(writesOf(repo).update[0]!.data).not.toHaveProperty('finalStatus');
     expect(writesOf(repo).finals).toEqual([]);
+  });
+
+  it('does not queue geocoding again when the position did not move', async () => {
+    const repo = makeRepo([existing({})]);
+    await new GpxImportService(repo).import('col-1', {
+      caches: [cache()],
+      skippedWaypoints: 0,
+    });
+
+    expect(writesOf(repo).update[0]!.data).not.toHaveProperty('geoStatus');
+  });
+
+  it('queues new caches with a position for geocoding', async () => {
+    const repo = makeRepo();
+    await new GpxImportService(repo).import('col-1', {
+      caches: [cache()],
+      skippedWaypoints: 0,
+    });
+
+    expect(writesOf(repo).create[0]).toMatchObject({ geoStatus: 'pending' });
   });
 
   it('matches a cache without GC code by title', async () => {

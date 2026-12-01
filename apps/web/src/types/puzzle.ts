@@ -8,6 +8,19 @@ export interface FinalCoords {
   validatedAt: string | null;
 }
 
+/** Address of the published position, filled by the API geocoding worker. */
+export interface GeoInfo {
+  status: 'none' | 'pending' | 'done' | 'failed';
+  address: string | null;
+  postcode: string | null;
+  city: string | null;
+  department: string | null;
+  departmentCode: string | null;
+  region: string | null;
+  country: string | null;
+  countryCode: string | null;
+}
+
 /** A puzzle resource as returned by the API (template-filtered optional fields). */
 export interface Puzzle {
   id: string;
@@ -25,6 +38,7 @@ export interface Puzzle {
   lat?: number | null;
   lon?: number | null;
   final?: FinalCoords;
+  geo?: GeoInfo;
   hint?: string | null;
   spoiler?: string | null;
   customFields?: unknown;

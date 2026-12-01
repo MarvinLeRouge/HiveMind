@@ -29,6 +29,15 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().optional(),
   FRONTEND_BASE_URL: z.string().url().optional(),
+  // Reverse geocoding of puzzle positions with the public Nominatim service
+  GEOCODING_ENABLED: z
+    .preprocess((v) => v === 'true', z.boolean())
+    .default(false),
+  // Nominatim usage policy: an identifying User-Agent is mandatory
+  GEOCODING_USER_AGENT: z
+    .string()
+    .min(1)
+    .default('HiveMind (+https://github.com/MarvinLeRouge/HiveMind)'),
 });
 
 /**

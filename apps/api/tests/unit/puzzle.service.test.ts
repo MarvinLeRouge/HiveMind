@@ -186,13 +186,11 @@ describe('PuzzleService.create', () => {
 
   it('enforces the template field modes on create', async () => {
     const repo = makeRepo({
-      findTemplateModes: vi
-        .fn()
-        .mockResolvedValue({
-          ...allFlags,
-          hintMode: 'required',
-          spoilerMode: 'disabled',
-        }),
+      findTemplateModes: vi.fn().mockResolvedValue({
+        ...allFlags,
+        hintMode: 'required',
+        spoilerMode: 'disabled',
+      }),
     });
     const service = new PuzzleService(repo);
 
@@ -290,10 +288,16 @@ describe('PuzzleService.update', () => {
 
     await service.update(collectionId, puzzleId, { coords: '45.5, 6.25' });
 
-    expect(repo.update).toHaveBeenCalledWith(puzzleId, {
-      lat: 45.5,
-      lon: 6.25,
-    });
+    expect(repo.update).toHaveBeenCalledWith(
+      puzzleId,
+      expect.objectContaining({
+        lat: 45.5,
+        lon: 6.25,
+        geoStatus: 'pending',
+        geoAttempts: 0,
+        geoCity: null,
+      }),
+    );
   });
 
   it('clears the position when coords is null or blank', async () => {
@@ -305,14 +309,14 @@ describe('PuzzleService.update', () => {
     await service.update(collectionId, puzzleId, { coords: null });
     await service.update(collectionId, puzzleId, { coords: '' });
 
-    expect(repo.update).toHaveBeenNthCalledWith(1, puzzleId, {
+    const cleared = expect.objectContaining({
       lat: null,
       lon: null,
+      geoStatus: 'none',
+      geoCity: null,
     });
-    expect(repo.update).toHaveBeenNthCalledWith(2, puzzleId, {
-      lat: null,
-      lon: null,
-    });
+    expect(repo.update).toHaveBeenNthCalledWith(1, puzzleId, cleared);
+    expect(repo.update).toHaveBeenNthCalledWith(2, puzzleId, cleared);
   });
 
   it('leaves the position untouched when coords is absent', async () => {

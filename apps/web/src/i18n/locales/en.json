@@ -212,5 +212,11 @@
     "validate": "Validate",
     "reject": "Reject",
     "withdraw": "Withdraw my proposal"
+  },
+  "geo": {
+    "pending": "Looking up the address…",
+    "failed": "Address lookup failed.",
+    "retry": "Retry",
+    "noAddress": "No address at this position."
   }
 }

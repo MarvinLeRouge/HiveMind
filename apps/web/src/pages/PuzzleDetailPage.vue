@@ -86,6 +86,13 @@
             <p class="font-mono">
               {{ formatCoords(current.lat, current.lon) }}
             </p>
+            <GeoAddress
+              v-if="current.geo && current.geo.status !== 'none'"
+              :collection-id="collectionId"
+              :puzzle-id="puzzleId"
+              :geo="current.geo"
+              :is-owner="collectionStore.isOwner"
+            />
           </div>
           <div v-else-if="current.gcCode">
             <span class="font-medium text-muted-foreground">{{
@@ -595,6 +602,7 @@ import PuzzleStatusBadge from '@/components/PuzzleStatusBadge.vue';
 import AppSpinner from '@/components/AppSpinner.vue';
 import AppErrorBanner from '@/components/AppErrorBanner.vue';
 import FinalCoordsPanel from '@/components/FinalCoordsPanel.vue';
+import GeoAddress from '@/components/GeoAddress.vue';
 import { STATUS_NEXT } from '@/types/puzzle';
 import { formatCoords } from '@/lib/coords';
 import type { Note } from '@/types/note';

@@ -979,6 +979,31 @@ describe('PuzzleDetailPage interactions', () => {
     expect(wrapper.text()).toContain('Final coordinates');
   });
 
+  it('shows the address below the coordinates once geocoded', async () => {
+    const { wrapper, puzzleStore } = await mountPage();
+    puzzleStore.current = {
+      ...puzzleStore.current!,
+      lat: 48.96,
+      lon: 2.88,
+      geo: {
+        status: 'done',
+        address: null,
+        postcode: '77100',
+        city: 'Meaux',
+        department: null,
+        departmentCode: null,
+        region: null,
+        country: 'France',
+        countryCode: 'FR',
+      },
+    };
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="geo-address"]').text()).toContain(
+      '77100 Meaux',
+    );
+  });
+
   it('flags a geocache saved without a position', async () => {
     const { wrapper, puzzleStore } = await mountPage();
     puzzleStore.current = {

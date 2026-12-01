@@ -86,6 +86,19 @@ export const puzzleSchema = z.object({
       validatedAt: z.string().nullable(),
     })
     .optional(),
+  geo: z
+    .object({
+      status: z.enum(['none', 'pending', 'done', 'failed']),
+      address: z.string().nullable(),
+      postcode: z.string().nullable(),
+      city: z.string().nullable(),
+      department: z.string().nullable(),
+      departmentCode: z.string().nullable(),
+      region: z.string().nullable(),
+      country: z.string().nullable(),
+      countryCode: z.string().nullable(),
+    })
+    .optional(),
   hint: z.string().nullable().optional(),
   spoiler: z.string().nullable().optional(),
   customFields: z.unknown().optional(),

@@ -135,6 +135,18 @@ model Puzzle {
   finalProposedById String?
   finalProposedAt   DateTime?
   finalValidatedAt  DateTime?
+  // Reverse geocoding of the published position (Nominatim, background worker)
+  geoStatus         String    @default("none") // "none"|"pending"|"done"|"failed"
+  geoAttempts       Int       @default(0)
+  geoAddress        String?
+  geoPostcode       String?
+  geoCity           String?
+  geoDepartment     String?
+  geoDepartmentCode String?
+  geoRegion         String?
+  geoCountry        String?
+  geoCountryCode    String?
+  geocodedAt        DateTime?
   hint         String?
   spoiler      String?
   customFields Json?
@@ -145,6 +157,8 @@ model Puzzle {
   workers    PuzzleWorker[]
   notes      Note[]
   attempts   Attempt[]
+
+  @@index([geoStatus])
 }
 
 model PuzzleWorker {
