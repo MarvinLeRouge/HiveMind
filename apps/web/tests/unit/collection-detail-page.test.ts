@@ -643,6 +643,79 @@ describe('CollectionDetailPage owner actions', () => {
       .map((li) => (li.text().includes('First') ? 'First' : 'Second'));
   }
 
+  const located = (
+    id: string,
+    title: string,
+    department: string,
+    code: string,
+    region: string,
+  ) => ({
+    ...mockPuzzle,
+    id,
+    title,
+    geo: {
+      status: 'done',
+      address: null,
+      postcode: null,
+      city: null,
+      department,
+      departmentCode: code,
+      region,
+      country: 'France',
+      countryCode: 'FR',
+    },
+  });
+  const geoPuzzles = [
+    located('p-1', 'Meaux cache', 'Seine-et-Marne', '77', 'Île-de-France'),
+    located('p-2', 'Brest cache', 'Finistère', '29', 'Bretagne'),
+    { ...mockPuzzle, id: 'p-3', title: 'Nowhere' },
+  ];
+
+  it('hides the location filters when no puzzle has an address', async () => {
+    const { wrapper } = await mountAsOwner();
+    expect(wrapper.find('[aria-label="Location filters"]').exists()).toBe(
+      false,
+    );
+  });
+
+  it('filters by department and disables reordering while filtered', async () => {
+    const { wrapper } = await mountAsOwner(geoPuzzles);
+    const selects = wrapper.findAll('[aria-label="Location filters"] select');
+    expect(wrapper.find('button[aria-label="Move up"]').exists()).toBe(true);
+
+    await selects[2]!.setValue('77');
+
+    const list = wrapper.find('ul[aria-label="Puzzle list"]');
+    expect(list.text()).toContain('Meaux cache');
+    expect(list.text()).not.toContain('Brest cache');
+    expect(wrapper.find('[data-testid="location-summary"]').text()).toContain(
+      '1 of 3 puzzles',
+    );
+    expect(wrapper.find('button[aria-label="Move up"]').exists()).toBe(false);
+    expect(wrapper.find('li').attributes('draggable')).toBe('false');
+  });
+
+  it('groups by region with the puzzles without address last, and resets', async () => {
+    const { wrapper } = await mountAsOwner(geoPuzzles);
+    const selects = wrapper.findAll('[aria-label="Location filters"] select');
+
+    await selects[3]!.setValue('region');
+
+    expect(wrapper.findAll('section h2').map((h) => h.text())).toEqual([
+      'Bretagne (1)',
+      'Île-de-France (1)',
+      'No address (1)',
+    ]);
+
+    const reset = wrapper
+      .findAll('[aria-label="Location filters"] button')
+      .find((b) => b.text() === 'Reset')!;
+    await reset.trigger('click');
+
+    expect(wrapper.findAll('section h2')).toHaveLength(0);
+    expect(wrapper.find('button[aria-label="Move up"]').exists()).toBe(true);
+  });
+
   it('reorders puzzles on drag and drop and persists the new order', async () => {
     const { wrapper, puzzleStore } = await mountAsOwner();
     vi.spyOn(puzzleStore, 'reorder').mockResolvedValue();

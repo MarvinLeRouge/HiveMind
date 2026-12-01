@@ -218,5 +218,18 @@
     "failed": "Address lookup failed.",
     "retry": "Retry",
     "noAddress": "No address at this position."
+  },
+  "location": {
+    "title": "Location filters",
+    "country": "Country",
+    "region": "Region",
+    "department": "Department",
+    "all": "All",
+    "groupBy": "Group by",
+    "noGrouping": "None",
+    "reset": "Reset",
+    "count": "{shown} of {total} puzzles",
+    "reorderDisabled": "reset the filters to reorder",
+    "noAddress": "No address"
   }
 }

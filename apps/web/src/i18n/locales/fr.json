@@ -218,5 +218,18 @@
     "failed": "La recherche d'adresse a échoué.",
     "retry": "Réessayer",
     "noAddress": "Pas d'adresse à cette position."
+  },
+  "location": {
+    "title": "Filtres par lieu",
+    "country": "Pays",
+    "region": "Région",
+    "department": "Département",
+    "all": "Tous",
+    "groupBy": "Grouper par",
+    "noGrouping": "Aucun",
+    "reset": "Réinitialiser",
+    "count": "{shown} puzzles sur {total}",
+    "reorderDisabled": "réinitialisez les filtres pour réordonner",
+    "noAddress": "Sans adresse"
   }
 }
