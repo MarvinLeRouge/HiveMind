@@ -231,5 +231,14 @@
     "count": "{shown} puzzles sur {total}",
     "reorderDisabled": "réinitialisez les filtres pour réordonner",
     "noAddress": "Sans adresse"
+  },
+  "map": {
+    "title": "Carte des puzzles",
+    "show": "Carte",
+    "list": "Liste",
+    "final": "Coordonnées finales",
+    "finalValidated": "validées",
+    "finalPending": "en attente de validation",
+    "unplaced": "{count} puzzle sans position | {count} puzzles sans position"
   }
 }

@@ -101,6 +101,31 @@
           <!-- Puzzles section header -->
           <div class="mb-4 flex items-center justify-between">
             <h2 class="text-lg font-semibold">{{ t('collection.puzzles') }}</h2>
+            <div
+              v-if="canShowMap"
+              role="group"
+              :aria-label="t('map.title')"
+              class="ml-auto mr-2 inline-flex overflow-hidden rounded-md border text-sm"
+            >
+              <button
+                type="button"
+                :aria-pressed="!showMap"
+                class="h-9 px-3"
+                :class="!showMap ? 'bg-accent font-medium' : 'hover:bg-accent'"
+                @click="showMap = false"
+              >
+                {{ t('map.list') }}
+              </button>
+              <button
+                type="button"
+                :aria-pressed="showMap"
+                class="h-9 border-l px-3"
+                :class="showMap ? 'bg-accent font-medium' : 'hover:bg-accent'"
+                @click="showMap = true"
+              >
+                {{ t('map.show') }}
+              </button>
+            </div>
             <button
               v-if="isOwner"
               class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
@@ -416,9 +441,16 @@
             </p>
           </div>
 
+          <!-- Map of the (filtered) puzzles -->
+          <CollectionMap
+            v-if="showMap && canShowMap"
+            :collection-id="collectionId"
+            :puzzles="location.filtered.value"
+          />
+
           <!-- Puzzle list -->
           <div
-            v-if="puzzles.length === 0"
+            v-else-if="puzzles.length === 0"
             class="rounded-md border border-dashed px-4 py-8 text-center"
           >
             <p class="text-sm font-medium text-foreground">
@@ -609,7 +641,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, defineAsyncComponent } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
@@ -622,6 +654,11 @@ import MembersPanel from '@/components/MembersPanel.vue';
 import AppSpinner from '@/components/AppSpinner.vue';
 import AppErrorBanner from '@/components/AppErrorBanner.vue';
 import { usePuzzleLocation } from '@/composables/usePuzzleLocation';
+
+// Leaflet is only downloaded when the map is first shown
+const CollectionMap = defineAsyncComponent(
+  () => import('@/components/CollectionMap.vue'),
+);
 
 const { t } = useI18n();
 const route = useRoute();
@@ -644,6 +681,12 @@ const location = usePuzzleLocation(puzzles);
 const showLocationFilters = computed(
   () =>
     template.value?.coordsMode !== 'disabled' && location.hasLocations.value,
+);
+const showMap = ref(false);
+const canShowMap = computed(
+  () =>
+    template.value?.coordsMode !== 'disabled' &&
+    puzzles.value.some((p) => p.lat != null && p.lon != null),
 );
 // Moving a puzzle inside a filtered or grouped view would give a confusing order
 const canReorder = computed(() => isOwner.value && !location.isActive.value);
