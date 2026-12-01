@@ -1,56 +1,94 @@
 import { XMLParser } from 'fast-xml-parser';
-import { parseCoords } from '../lib/coords.js';
+import { parseCoords, type LatLon } from '../lib/coords.js';
 
-/** A single parsed waypoint ready to be inserted as a puzzle. */
-export interface ParsedWaypoint {
+/** A geocache read from a GPX file, ready to be imported as a puzzle. */
+export interface ParsedCache {
   title: string;
   gcCode?: string;
   difficulty?: number;
   terrain?: number;
+  hint?: string;
+  /** Published (listing) position. */
   lat?: number;
   lon?: number;
-  hint?: string;
-  sortOrder: number;
+  /**
+   * True when the file tells the published position apart from a corrected one
+   * (c:geo, GSAK). False when `<wpt>` may hold either (geocaching.com exports).
+   */
+  publishedKnown: boolean;
+  /** Position corrected by the player, when the file says so. */
+  corrected?: LatLon;
 }
 
-type RawCache = {
-  difficulty?: unknown;
-  terrain?: unknown;
-  short_description?: unknown;
-};
+/** Result of parsing a GPX file. */
+export interface ParsedGpx {
+  caches: ParsedCache[];
+  /** `<wpt>` elements that are not geocaches (stages, parking, notes, original coordinates). */
+  skippedWaypoints: number;
+}
 
 type RawWaypoint = {
-  '@_lat'?: unknown;
-  '@_lon'?: unknown;
-  name?: unknown;
-  cache?: RawCache;
-};
-
-type ParsedGpx = {
-  gpx?: {
-    wpt?: RawWaypoint | RawWaypoint[];
+  '@_lat'?: string;
+  '@_lon'?: string;
+  name?: string;
+  sym?: string;
+  type?: string;
+  cache?: {
+    name?: string;
+    difficulty?: string;
+    terrain?: string;
+    encoded_hints?: string;
+  };
+  wptExtension?: {
+    LatBeforeCorrect?: string;
+    LonBeforeCorrect?: string;
+    Parent?: string;
   };
 };
 
+const GC_CODE = /^GC[0-9A-Z]+$/i;
+
+const text = (v: unknown): string => (v == null ? '' : String(v).trim());
+
+function num(v: unknown): number | undefined {
+  const n = Number(text(v));
+  return text(v) !== '' && Number.isFinite(n) ? n : undefined;
+}
+
+function position(lat: unknown, lon: unknown): LatLon | null {
+  return text(lat) && text(lon)
+    ? parseCoords(`${text(lat)},${text(lon)}`)
+    : null;
+}
+
+const isOriginal = (wpt: RawWaypoint): boolean =>
+  text(wpt.sym) === 'Original Coordinates' ||
+  text(wpt.type).endsWith('|Original Coordinates');
+
 /**
- * Parses a Groundspeak GPX pocket-query XML string into an array of
- * normalized waypoints ready to be imported as puzzles.
+ * Parses a GPX export from geocaching.com (pocket query or cache download), c:geo
+ * or GSAK. Only `<wpt>` elements holding a `groundspeak:cache` become caches; the
+ * published position comes from `gsak:LatBeforeCorrect`/`LonBeforeCorrect`, else
+ * from an "Original Coordinates" child waypoint, else from `<wpt>` itself, and the
+ * `<wpt>` position is then the corrected one when it differs.
  */
 export class GpxParserService {
   private readonly parser = new XMLParser({
     ignoreAttributes: false,
     attributeNamePrefix: '@_',
     removeNSPrefix: true,
+    // Keep values as text: names like "007" or "1E5" must not turn into numbers
+    parseTagValue: false,
   });
 
   /**
-   * Parses the given GPX XML string and returns one entry per <wpt> element.
+   * Parses the given GPX XML string.
    * Throws 400 if the string is not valid GPX XML.
    */
-  parse(xml: string): ParsedWaypoint[] {
-    let parsed: ParsedGpx;
+  parse(xml: string): ParsedGpx {
+    let parsed: { gpx?: { wpt?: RawWaypoint | RawWaypoint[] } | string };
     try {
-      parsed = this.parser.parse(xml) as ParsedGpx;
+      parsed = this.parser.parse(xml) as typeof parsed;
     } catch {
       throw Object.assign(new Error('Invalid GPX file'), { statusCode: 400 });
     }
@@ -62,42 +100,57 @@ export class GpxParserService {
       );
     }
 
-    // fast-xml-parser returns '' for empty elements; treat as no waypoints
-    const gpxContent =
-      typeof parsed.gpx === 'object' ? parsed.gpx : ({} as ParsedGpx['gpx']);
-    const rawWpts = gpxContent?.wpt;
-    if (!rawWpts) return [];
+    // fast-xml-parser returns '' for an empty element
+    const raw = typeof parsed.gpx === 'object' ? parsed.gpx.wpt : undefined;
+    const wpts: RawWaypoint[] = raw ? (Array.isArray(raw) ? raw : [raw]) : [];
 
-    const wpts: RawWaypoint[] = Array.isArray(rawWpts) ? rawWpts : [rawWpts];
+    const originals = new Map<string, LatLon>();
+    for (const wpt of wpts) {
+      const parent = text(wpt.wptExtension?.Parent).toUpperCase();
+      const pos = position(wpt['@_lat'], wpt['@_lon']);
+      if (isOriginal(wpt) && parent && pos) originals.set(parent, pos);
+    }
 
-    return wpts.map((wpt, index) => {
-      const lat = String(wpt['@_lat'] ?? '');
-      const lon = String(wpt['@_lon'] ?? '');
-      const name = String(wpt.name ?? '');
-      const cache = wpt.cache ?? {};
+    const caches = wpts
+      .filter((wpt) => wpt.cache !== undefined)
+      .map((wpt) => this.toCache(wpt, originals));
+    return { caches, skippedWaypoints: wpts.length - caches.length };
+  }
 
-      const waypoint: ParsedWaypoint = { title: name, sortOrder: index };
+  private toCache(
+    wpt: RawWaypoint,
+    originals: Map<string, LatLon>,
+  ): ParsedCache {
+    const name = text(wpt.name);
+    const cache = typeof wpt.cache === 'object' ? wpt.cache : {};
+    const gcCode = GC_CODE.test(name) ? name.toUpperCase() : undefined;
+    const result: ParsedCache = {
+      title: text(cache.name) || name,
+      publishedKnown: false,
+    };
+    if (gcCode) result.gcCode = gcCode;
+    const difficulty = num(cache.difficulty);
+    if (difficulty !== undefined) result.difficulty = difficulty;
+    const terrain = num(cache.terrain);
+    if (terrain !== undefined) result.terrain = terrain;
+    const hint = text(cache.encoded_hints);
+    if (hint) result.hint = hint;
 
-      if (name.toUpperCase().startsWith('GC')) {
-        waypoint.gcCode = name;
+    const wptPos = position(wpt['@_lat'], wpt['@_lon']);
+    const listed =
+      position(
+        wpt.wptExtension?.LatBeforeCorrect,
+        wpt.wptExtension?.LonBeforeCorrect,
+      ) ?? originals.get(name.toUpperCase());
+
+    const published = listed ?? wptPos;
+    if (published) Object.assign(result, published);
+    if (listed) {
+      result.publishedKnown = true;
+      if (wptPos && (wptPos.lat !== listed.lat || wptPos.lon !== listed.lon)) {
+        result.corrected = wptPos;
       }
-
-      const position = lat && lon ? parseCoords(`${lat},${lon}`) : null;
-      if (position) Object.assign(waypoint, position);
-
-      if (cache.difficulty != null) {
-        waypoint.difficulty = Number(cache.difficulty);
-      }
-
-      if (cache.terrain != null) {
-        waypoint.terrain = Number(cache.terrain);
-      }
-
-      if (cache.short_description != null) {
-        waypoint.hint = String(cache.short_description);
-      }
-
-      return waypoint;
-    });
+    }
+    return result;
   }
 }

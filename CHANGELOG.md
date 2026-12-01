@@ -236,6 +236,7 @@ Generated automatically from Conventional Commits history.
 - **templates:** Coordinates optional by default and required with a GC code (FEAT-002)
 - **puzzles:** Enforce the template field modes in the API (FEAT-003)
 - **puzzles:** Final coordinates proposed by members and validated by the owner (FEAT-004)
+- **import:** Rewrite the GPX import for geocaching.com and c:geo exports (FEAT-005)
 
 ### Refactoring
 

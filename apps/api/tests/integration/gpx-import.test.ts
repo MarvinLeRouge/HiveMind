@@ -13,6 +13,7 @@ const FIXTURE_GPX = readFileSync(
   join(__dirname, '../fixtures/sample.gpx'),
   'utf-8',
 );
+const CGEO_GPX = readFileSync(join(__dirname, '../fixtures/cgeo.gpx'), 'utf-8');
 
 const prisma = createPrismaClient();
 
@@ -130,7 +131,7 @@ describe('POST /collections/:id/import/gpx', () => {
         authorization: `Bearer ${userToken}`,
         'content-type': `multipart/form-data; boundary=${boundary}`,
       },
-      payload: makeMultipartBody(FIXTURE_GPX, boundary),
+      payload: makeMultipartBody(CGEO_GPX, boundary),
     });
 
     expect(res.statusCode).toBe(201);
@@ -154,23 +155,89 @@ describe('POST /collections/:id/import/gpx', () => {
     });
 
     expect(res.statusCode).toBe(201);
-    expect(res.json().created).toBe(3);
-    expect(res.json().ignoredFields).toEqual([]);
+    expect(res.json()).toMatchObject({
+      created: 2,
+      updated: 0,
+      skippedWaypoints: 1,
+      ignoredFields: [],
+    });
 
     const puzzles = await prisma.puzzle.findMany({
       where: { collectionId },
       orderBy: { sortOrder: 'asc' },
     });
-    expect(puzzles).toHaveLength(3);
+    expect(puzzles).toHaveLength(2);
+    // No groundspeak:name in this fixture: the waypoint name is the title
     expect(puzzles[0].title).toBe('GC12345');
     expect(puzzles[0].gcCode).toBe('GC12345');
     expect(puzzles[0]).toMatchObject({ lat: 48.850293, lon: 2.349241 });
     expect(puzzles[0].difficulty).toBe(2);
     expect(puzzles[0].terrain).toBe(1.5);
-    expect(puzzles[0].hint).toBe('Look under the bridge');
+    // The hint comes from encoded_hints, not from the listing summary
+    expect(puzzles[0].hint).toBeNull();
     expect(puzzles[0].sortOrder).toBe(0);
-    expect(puzzles[2].title).toBe('Regular Waypoint');
-    expect(puzzles[2].gcCode).toBeNull();
+  });
+
+  it('imports a c:geo export with corrected positions as validated finals, then refreshes on re-import', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/collections',
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { name: 'c:geo', templateId: 'system-template-geocaching' },
+    });
+    const collectionId = res.json().id as string;
+    const boundary = 'testboundary';
+    const upload = () =>
+      app.inject({
+        method: 'POST',
+        url: `/collections/${collectionId}/import/gpx`,
+        headers: {
+          authorization: `Bearer ${userToken}`,
+          'content-type': `multipart/form-data; boundary=${boundary}`,
+        },
+        payload: makeMultipartBody(CGEO_GPX, boundary),
+      });
+
+    const first = await upload();
+    expect(first.statusCode).toBe(201);
+    expect(first.json()).toMatchObject({
+      created: 3,
+      skippedWaypoints: 3,
+      finalsSet: 2,
+    });
+    const corrected = await prisma.puzzle.findFirst({
+      where: { collectionId, gcCode: 'GCTEST3' },
+    });
+    expect(corrected).toMatchObject({
+      title: 'Corrected mystery',
+      lat: 45.25,
+      lon: 5.85,
+      finalLat: 45.3,
+      finalLon: 5.9,
+      finalStatus: 'validated',
+      hint: 'Magnetic',
+    });
+
+    await prisma.puzzle.update({
+      where: { id: corrected!.id },
+      data: { status: 'in_progress', title: 'Renamed locally' },
+    });
+    const second = await upload();
+    expect(second.json()).toMatchObject({
+      created: 0,
+      updated: 3,
+      finalsSet: 0,
+      finalsSkipped: ['Corrected mystery', 'Corrected, original waypoint only'],
+    });
+    const refreshed = await prisma.puzzle.findUnique({
+      where: { id: corrected!.id },
+    });
+    expect(refreshed).toMatchObject({
+      title: 'Corrected mystery',
+      status: 'in_progress',
+      finalStatus: 'validated',
+    });
+    expect(await prisma.puzzle.count({ where: { collectionId } })).toBe(3);
   });
 
   it('appends to existing puzzles with correct sortOrder', async () => {
@@ -199,7 +266,7 @@ describe('POST /collections/:id/import/gpx', () => {
       where: { collectionId },
       orderBy: { sortOrder: 'asc' },
     });
-    expect(puzzles).toHaveLength(4);
+    expect(puzzles).toHaveLength(3);
     expect(puzzles[0].title).toBe('Existing Puzzle');
     expect(puzzles[0].sortOrder).toBe(0);
     expect(puzzles[1].sortOrder).toBe(1);

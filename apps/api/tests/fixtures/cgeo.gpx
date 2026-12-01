@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<gpx version="1.0" creator="c:geo - http://www.cgeo.org/" xmlns="http://www.topografix.com/GPX/1/0" xmlns:groundspeak="http://www.groundspeak.com/cache/1/0/1" xmlns:gsak="http://www.gsak.net/xmlv1/6" xmlns:cgeo="http://www.cgeo.org/wptext/1/0">
+  <!-- Hand-written fixture shaped like a c:geo export; names and positions are invented -->
+  <wpt lat="45.3" lon="5.9">
+    <name>GCTEST3</name>
+    <sym>Geocache</sym>
+    <type>Geocache|Unknown Cache</type>
+    <groundspeak:cache id="3" available="True" archived="False">
+      <groundspeak:name>Corrected mystery</groundspeak:name>
+      <groundspeak:difficulty>4</groundspeak:difficulty>
+      <groundspeak:terrain>1</groundspeak:terrain>
+      <groundspeak:encoded_hints>Magnetic</groundspeak:encoded_hints>
+    </groundspeak:cache>
+    <gsak:wptExtension>
+      <gsak:GcNote>Solved with the team</gsak:GcNote>
+      <gsak:LatBeforeCorrect>45.25</gsak:LatBeforeCorrect>
+      <gsak:LonBeforeCorrect>5.85</gsak:LonBeforeCorrect>
+    </gsak:wptExtension>
+  </wpt>
+  <wpt lat="45.25" lon="5.85">
+    <name>00TEST3</name>
+    <desc>Coordonnées d'origine</desc>
+    <sym>Original Coordinates</sym>
+    <type>Waypoint|Original Coordinates</type>
+    <gsak:wptExtension><gsak:Parent>GCTEST3</gsak:Parent></gsak:wptExtension>
+  </wpt>
+  <wpt lat="45.4" lon="6.0">
+    <name>GCTEST4</name>
+    <sym>Geocache</sym>
+    <type>Geocache|Unknown Cache</type>
+    <groundspeak:cache id="4" available="True" archived="False">
+      <groundspeak:name>Corrected, original waypoint only</groundspeak:name>
+      <groundspeak:difficulty>2</groundspeak:difficulty>
+      <groundspeak:terrain>2</groundspeak:terrain>
+    </groundspeak:cache>
+  </wpt>
+  <wpt lat="45.35" lon="5.95">
+    <name>00TEST4</name>
+    <sym>Original Coordinates</sym>
+    <type>Waypoint|Original Coordinates</type>
+    <gsak:wptExtension><gsak:Parent>GCTEST4</gsak:Parent></gsak:wptExtension>
+  </wpt>
+  <wpt lat="45.36" lon="5.96">
+    <name>01TEST4</name>
+    <desc>Note personnelle 1</desc>
+    <sym>Reference Point</sym>
+    <type>Waypoint|Reference Point</type>
+    <gsak:wptExtension><gsak:Parent>GCTEST4</gsak:Parent><gsak:Child_ByGSAK>true</gsak:Child_ByGSAK></gsak:wptExtension>
+    <cgeo:userdefined>true</cgeo:userdefined>
+  </wpt>
+  <wpt lat="45.5" lon="6.1">
+    <name>AL00000000-0000-0000-0000-000000000000</name>
+    <sym>Geocache</sym>
+    <type>Geocache|Lab Cache</type>
+    <groundspeak:cache id="5" available="True" archived="False">
+      <groundspeak:name>007 Adventure lab</groundspeak:name>
+      <groundspeak:difficulty>1</groundspeak:difficulty>
+      <groundspeak:terrain>1</groundspeak:terrain>
+    </groundspeak:cache>
+  </wpt>
+</gpx>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><gpx xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:groundspeak="http://www.groundspeak.com/cache/1/0" version="1.0" creator="Groundspeak, Inc." xmlns="http://www.topografix.com/GPX/1/0">
+<!-- Hand-written fixture shaped like a geocaching.com export; names and positions are invented -->
+<wpt lat="45.1" lon="5.7"><name>GCTEST1</name><sym>Geocache</sym><type>Geocache|Unknown Cache</type><groundspeak:cache id="1" available="true" archived="false"><groundspeak:name>Test series #1</groundspeak:name><groundspeak:difficulty>2.5</groundspeak:difficulty><groundspeak:terrain>1.5</groundspeak:terrain><groundspeak:short_description>Listing summary</groundspeak:short_description><groundspeak:encoded_hints>Under the stone</groundspeak:encoded_hints></groundspeak:cache></wpt>
+<wpt lat="45.2" lon="5.8"><name>GCTEST2</name><sym>Geocache</sym><type>Geocache|Multi-cache</type><groundspeak:cache id="2" available="true" archived="false"><groundspeak:name>Test series #2 &amp; more</groundspeak:name><groundspeak:difficulty>3</groundspeak:difficulty><groundspeak:terrain>2</groundspeak:terrain><groundspeak:encoded_hints></groundspeak:encoded_hints></groundspeak:cache></wpt>
+<wpt lat="45.21" lon="5.81"><name>01TEST2</name><desc>WP 1</desc><sym>Virtual Stage</sym><type>Waypoint|Virtual Stage</type></wpt>
+<wpt lat="45.22" lon="5.82"><name>02TEST2</name><desc>WP 2</desc><sym>Physical Stage</sym><type>Waypoint|Physical Stage</type></wpt>
+</gpx>

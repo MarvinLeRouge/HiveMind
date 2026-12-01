@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { GpxImportService } from '../../src/services/gpx-import.service.js';
-import type { PuzzleRepository } from '../../src/repositories/puzzle.repository.js';
-import type { ParsedWaypoint } from '../../src/services/gpx-parser.service.js';
+import type {
+  ImportWrites,
+  PuzzleRepository,
+  PuzzleRow,
+} from '../../src/repositories/puzzle.repository.js';
+import type { ParsedCache } from '../../src/services/gpx-parser.service.js';
 
 const OPTIONAL_MODES = {
   gcCodeMode: 'optional',
@@ -12,100 +16,226 @@ const OPTIONAL_MODES = {
   spoilerMode: 'optional',
 };
 
-function makeRepo(): PuzzleRepository {
+function existing(overrides: Partial<PuzzleRow>): PuzzleRow {
   return {
-    findTemplateModes: vi.fn().mockResolvedValue(OPTIONAL_MODES),
-    findNextSortOrder: vi.fn().mockResolvedValue(5),
-    createMany: vi
-      .fn()
-      .mockImplementation((data: unknown[]) => Promise.resolve(data.length)),
-  } as unknown as PuzzleRepository;
+    id: 'p-1',
+    title: 'Old title',
+    gcCode: 'GC1',
+    lat: 45,
+    lon: 5,
+    finalStatus: 'none',
+    status: 'solved',
+    ...overrides,
+  } as PuzzleRow;
 }
 
-const WAYPOINT: ParsedWaypoint = {
+function makeRepo(
+  puzzles: PuzzleRow[] = [],
+  modes: object | null = OPTIONAL_MODES,
+) {
+  return {
+    findTemplateModes: vi.fn().mockResolvedValue(modes),
+    findAllByCollection: vi.fn().mockResolvedValue(puzzles),
+    findNextSortOrder: vi.fn().mockResolvedValue(5),
+    applyImport: vi.fn().mockResolvedValue(undefined),
+  } as unknown as PuzzleRepository & { applyImport: ReturnType<typeof vi.fn> };
+}
+
+const writesOf = (repo: ReturnType<typeof makeRepo>): ImportWrites =>
+  repo.applyImport.mock.calls[0]![0];
+
+const cache = (overrides: Partial<ParsedCache> = {}): ParsedCache => ({
   title: 'Mystery #1',
-  gcCode: 'GC12345',
+  gcCode: 'GC1',
   difficulty: 3,
   terrain: 2,
-  lat: 48.85,
-  lon: 2.35,
   hint: 'Under the bench',
-  sortOrder: 0,
-};
+  lat: 45,
+  lon: 5,
+  publishedKnown: false,
+  ...overrides,
+});
 
 describe('GpxImportService.import', () => {
-  it('returns 0 without touching the repository when there are no waypoints', async () => {
+  it('reports skipped waypoints without touching the repository when there are no caches', async () => {
     const repo = makeRepo();
-    const service = new GpxImportService(repo);
-
-    await expect(service.import('col-1', [])).resolves.toEqual({
-      created: 0,
-      ignoredFields: [],
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [],
+      skippedWaypoints: 4,
     });
-    expect(repo.findNextSortOrder).not.toHaveBeenCalled();
-    expect(repo.createMany).not.toHaveBeenCalled();
+
+    expect(report).toMatchObject({
+      created: 0,
+      updated: 0,
+      skippedWaypoints: 4,
+    });
+    expect(repo.applyImport).not.toHaveBeenCalled();
   });
 
-  it('creates puzzles with consecutive sort orders after the current maximum', async () => {
+  it('creates new caches after the current sort order', async () => {
     const repo = makeRepo();
-    const service = new GpxImportService(repo);
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [cache(), cache({ title: 'Mystery #2', gcCode: 'GC2' })],
+      skippedWaypoints: 0,
+    });
 
-    const count = await service.import('col-1', [
-      WAYPOINT,
-      { ...WAYPOINT, title: 'Mystery #2', gcCode: 'GC67890' },
-    ]);
-
-    expect(count).toEqual({ created: 2, ignoredFields: [] });
-    expect(repo.createMany).toHaveBeenCalledWith([
+    expect(report).toMatchObject({ created: 2, updated: 0 });
+    expect(writesOf(repo).create).toEqual([
       expect.objectContaining({
         collectionId: 'col-1',
         sortOrder: 5,
-        gcCode: 'GC12345',
+        gcCode: 'GC1',
+        hint: 'Under the bench',
       }),
-      expect.objectContaining({
-        collectionId: 'col-1',
-        sortOrder: 6,
-        gcCode: 'GC67890',
-      }),
+      expect.objectContaining({ sortOrder: 6, gcCode: 'GC2' }),
     ]);
   });
 
-  it('refuses waypoints with a GC code and no position', async () => {
-    const repo = makeRepo();
-    const service = new GpxImportService(repo);
-    const noPosition = { ...WAYPOINT, lat: undefined, lon: undefined };
+  it('refreshes a puzzle matched by GC code without touching its status or finals', async () => {
+    const repo = makeRepo([existing({})]);
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [cache({ title: 'New title', lat: 45.0001 })],
+      skippedWaypoints: 0,
+    });
 
-    await expect(service.import('col-1', [noPosition])).rejects.toMatchObject({
+    expect(report).toMatchObject({ created: 0, updated: 1 });
+    expect(writesOf(repo).update).toEqual([
+      {
+        id: 'p-1',
+        data: {
+          title: 'New title',
+          difficulty: 3,
+          terrain: 2,
+          hint: 'Under the bench',
+          lat: 45.0001,
+          lon: 5,
+        },
+      },
+    ]);
+    expect(writesOf(repo).finals).toEqual([]);
+  });
+
+  it('matches a cache without GC code by title', async () => {
+    const repo = makeRepo([
+      existing({ id: 'lab', gcCode: null, title: 'Lab' }),
+    ]);
+    await new GpxImportService(repo).import('col-1', {
+      caches: [cache({ title: 'Lab', gcCode: undefined })],
+      skippedWaypoints: 0,
+    });
+
+    expect(writesOf(repo).update[0]!.id).toBe('lab');
+  });
+
+  it('does not apply a far position move from a file without published/corrected distinction', async () => {
+    const repo = makeRepo([existing({})]);
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [cache({ lat: 45.01 })],
+      skippedWaypoints: 0,
+    });
+
+    expect(report.positionsNotApplied).toEqual(['Mystery #1']);
+    expect(writesOf(repo).update[0]!.data).not.toHaveProperty('lat');
+  });
+
+  it('applies a far move when the file gives the published position explicitly', async () => {
+    const repo = makeRepo([existing({})]);
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [cache({ lat: 45.01, publishedKnown: true })],
+      skippedWaypoints: 0,
+    });
+
+    expect(report.positionsNotApplied).toEqual([]);
+    expect(writesOf(repo).update[0]!.data).toMatchObject({ lat: 45.01 });
+  });
+
+  it('stores a corrected position as validated finals on a new puzzle', async () => {
+    const repo = makeRepo();
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [
+        cache({ publishedKnown: true, corrected: { lat: 45.1, lon: 5.1 } }),
+      ],
+      skippedWaypoints: 0,
+    });
+
+    expect(report.finalsSet).toBe(1);
+    expect(writesOf(repo).create[0]).toMatchObject({
+      finalLat: 45.1,
+      finalLon: 5.1,
+      finalStatus: 'validated',
+    });
+  });
+
+  it('sets finals on an existing puzzle only when none are pending or validated', async () => {
+    const repo = makeRepo([
+      existing({ id: 'free', gcCode: 'GC1' }),
+      existing({ id: 'busy', gcCode: 'GC2', finalStatus: 'pending' }),
+    ]);
+    const corrected = { lat: 45.1, lon: 5.1 };
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [
+        cache({ gcCode: 'GC1', publishedKnown: true, corrected }),
+        cache({
+          gcCode: 'GC2',
+          title: 'Busy',
+          publishedKnown: true,
+          corrected,
+        }),
+      ],
+      skippedWaypoints: 0,
+    });
+
+    expect(report).toMatchObject({ finalsSet: 1, finalsSkipped: ['Busy'] });
+    expect(writesOf(repo).finals).toEqual([
+      {
+        id: 'free',
+        data: expect.objectContaining({
+          finalStatus: 'validated',
+          finalLat: 45.1,
+        }),
+      },
+    ]);
+  });
+
+  it('ignores corrected positions when the template disables coordinates', async () => {
+    const repo = makeRepo([], {
+      ...OPTIONAL_MODES,
+      gcCodeMode: 'disabled',
+      coordsMode: 'disabled',
+    });
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [
+        cache({ publishedKnown: true, corrected: { lat: 45.1, lon: 5.1 } }),
+      ],
+      skippedWaypoints: 0,
+    });
+
+    expect(report.finalsSet).toBe(0);
+    expect(report.ignoredFields).toEqual(['gcCode', 'coords']);
+    expect(writesOf(repo).create[0]).not.toHaveProperty('finalLat');
+  });
+
+  it('refuses caches with a GC code and no position', async () => {
+    const repo = makeRepo();
+    await expect(
+      new GpxImportService(repo).import('col-1', {
+        caches: [cache({ lat: undefined, lon: undefined })],
+        skippedWaypoints: 0,
+      }),
+    ).rejects.toMatchObject({
       statusCode: 400,
       message: expect.stringContaining('Mystery #1'),
     });
-    expect(repo.createMany).not.toHaveBeenCalled();
-  });
-
-  it('drops fields disabled by the template and reports them', async () => {
-    const repo = makeRepo();
-    vi.mocked(repo.findTemplateModes).mockResolvedValue({
-      ...OPTIONAL_MODES,
-      hintMode: 'disabled',
-    });
-    const service = new GpxImportService(repo);
-
-    const result = await service.import('col-1', [WAYPOINT]);
-
-    expect(result.ignoredFields).toEqual(['hint']);
-    expect(vi.mocked(repo.createMany).mock.calls[0]![0][0]).not.toHaveProperty(
-      'hint',
-      'Under the bench',
-    );
+    expect(repo.applyImport).not.toHaveBeenCalled();
   });
 
   it('throws 404 when the collection does not exist', async () => {
-    const repo = makeRepo();
-    vi.mocked(repo.findTemplateModes).mockResolvedValue(null);
-    const service = new GpxImportService(repo);
-
-    await expect(service.import('col-1', [WAYPOINT])).rejects.toMatchObject({
-      statusCode: 404,
-    });
+    const repo = makeRepo([], null);
+    await expect(
+      new GpxImportService(repo).import('col-1', {
+        caches: [cache()],
+        skippedWaypoints: 0,
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 });

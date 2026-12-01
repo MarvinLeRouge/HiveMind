@@ -78,6 +78,7 @@
 - [x] CHORE-010 - Migrate to Tailwind CSS 4 and tailwind-merge 3 (supersedes Dependabot #157 and #156)
 - [x] CI-007 - Build the web app in CI (vite build), so a dependency bump that breaks the production build fails the PR
 - [x] DOCS-002 - Plan the geolocation section (Section 6)
+- [x] FIX-007 - Scope the e2e note Save button to the notes list (strict-mode clash with the final coordinates Save button, E2E red on main after FEAT-004)
 
 ## Section 6 - Geolocation
 
@@ -85,7 +86,7 @@
 - [x] FEAT-002 - Coordinates and templates: coordinates optional by default (Generic and GC snapshots migrated), a template enabling the GC code cannot disable coordinates, a GC code requires coordinates
 - [x] FEAT-003 - Enforce every template field mode in the API (required present, disabled rejected on write, dropped on import)
 - [x] FEAT-004 - Final coordinates with a status (none, pending, validated): member proposal locked while pending, owner validation, rejection or direct entry
-- [ ] FEAT-005 - Rewrite the GPX import (geocaching.com and c:geo): caches only, cache name as title, encoded hint, published vs corrected position, upsert by GC code, import report
+- [x] FEAT-005 - Rewrite the GPX import (geocaching.com and c:geo): caches only, cache name as title, encoded hint, published vs corrected position, upsert by GC code, import report
 - [ ] FEAT-006 - Reverse-geocode published coordinates with Nominatim (background worker, 1 request/s, status and retry, OSM attribution)
 - [ ] FEAT-007 - Filter and group puzzles by country, region and department
 - [ ] FEAT-008 - Map view of a collection (published and final positions)

@@ -78,6 +78,7 @@
 - [x] CHORE-010 - Migrer vers Tailwind CSS 4 et tailwind-merge 3 (remplace les PR Dependabot #157 et #156)
 - [x] CI-007 - Construire l'application web en CI (vite build), pour qu'une mise à jour de dépendance qui casse le build de production fasse échouer la PR
 - [x] DOCS-002 - Planifier la section géolocalisation (Section 6)
+- [x] FIX-007 - Limiter le bouton Save du test e2e des notes à la liste des notes (conflit strict mode avec le bouton Save des coordonnées finales, E2E rouge sur main après FEAT-004)
 
 ## Section 6 - Géolocalisation
 
@@ -85,7 +86,7 @@
 - [x] FEAT-002 - Coordonnées et templates : coordonnées facultatives par défaut (Generic et snapshots avec code GC migrés), un template qui active le code GC ne peut pas désactiver les coordonnées, un code GC rend les coordonnées obligatoires
 - [x] FEAT-003 - Appliquer dans l'API chaque mode de champ du template (required présent, disabled refusé en écriture, ignoré à l'import)
 - [x] FEAT-004 - Coordonnées finales avec un statut (none, pending, validated) : proposition d'un membre verrouillée tant qu'elle est en attente, validation, rejet ou saisie directe par le propriétaire
-- [ ] FEAT-005 - Réécrire l'import GPX (geocaching.com et c:geo) : caches uniquement, nom de la cache comme titre, indice encodé, position publiée ou corrigée, mise à jour par code GC, rapport d'import
+- [x] FEAT-005 - Réécrire l'import GPX (geocaching.com et c:geo) : caches uniquement, nom de la cache comme titre, indice encodé, position publiée ou corrigée, mise à jour par code GC, rapport d'import
 - [ ] FEAT-006 - Géocodage inverse des coordonnées publiées avec Nominatim (tâche de fond, 1 requête/s, statut et nouvelles tentatives, attribution OSM)
 - [ ] FEAT-007 - Filtrer et regrouper les puzzles par pays, région et département
 - [ ] FEAT-008 - Vue carte d'une collection (positions publiées et finales)
