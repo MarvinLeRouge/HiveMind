@@ -155,6 +155,7 @@ Generated automatically from Conventional Commits history.
 - **deps-dev:** Bump jsdom from 26.1.0 to 31.0.1
 - **changelog:** Update CHANGELOG.md (#184)
 - **deps:** Bump the minor-and-patch group across 1 directory with 13 updates
+- **changelog:** Update CHANGELOG.md (#186)
 
 ### Documentation
 
@@ -188,6 +189,7 @@ Generated automatically from Conventional Commits history.
 - **root:** Move French community-health docs into docs/i18n/fr
 - Align readme tagline with repository description
 - Write the product context (DOCS-001)
+- **roadmap:** Plan the geolocation section (DOCS-002)
 
 ### Features
 
