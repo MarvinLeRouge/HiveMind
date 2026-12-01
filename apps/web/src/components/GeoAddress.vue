@@ -33,8 +33,15 @@
   </div>
 </template>
 
+<script lang="ts">
+/** Delay between two reloads of the puzzle while its address is being looked up. */
+export const REFRESH_INTERVAL_MS = 3_000;
+/** Reloads before giving up (about one minute); a page reload starts again. */
+export const MAX_REFRESHES = 20;
+</script>
+
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePuzzleStore } from '@/stores/puzzle';
 import type { GeoInfo } from '@/types/puzzle';
@@ -50,6 +57,40 @@ const { t } = useI18n();
 const puzzleStore = usePuzzleStore();
 const busy = ref(false);
 const error = ref('');
+
+// The geocoding worker fills the address a second or two after the position is
+// saved: reload the puzzle while it is pending so the address shows up by itself
+let timer: ReturnType<typeof setTimeout> | null = null;
+let refreshes = 0;
+
+function stopRefresh() {
+  if (timer) clearTimeout(timer);
+  timer = null;
+}
+
+function scheduleRefresh() {
+  stopRefresh();
+  if (props.geo.status !== 'pending' || refreshes >= MAX_REFRESHES) return;
+  timer = setTimeout(async () => {
+    refreshes++;
+    try {
+      await puzzleStore.fetchById(props.collectionId, props.puzzleId);
+    } catch {
+      // Transient network error: the next tick tries again
+    }
+    scheduleRefresh();
+  }, REFRESH_INTERVAL_MS);
+}
+
+watch(
+  () => props.geo.status,
+  (status) => {
+    if (status === 'pending') refreshes = 0;
+    scheduleRefresh();
+  },
+  { immediate: true },
+);
+onUnmounted(stopRefresh);
 
 /** Street, then "postcode city", then "department (code), region, country". */
 const lines = computed(() => {
