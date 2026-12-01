@@ -79,6 +79,7 @@
 - [x] CI-007 - Construire l'application web en CI (vite build), pour qu'une mise à jour de dépendance qui casse le build de production fasse échouer la PR
 - [x] DOCS-002 - Planifier la section géolocalisation (Section 6)
 - [x] FIX-007 - Limiter le bouton Save du test e2e des notes à la liste des notes (conflit strict mode avec le bouton Save des coordonnées finales, E2E rouge sur main après FEAT-004)
+- [x] FIX-008 - Afficher l'adresse sans recharger la page : la page du puzzle le recharge toutes les 3 s (20 fois au plus) tant que son géocodage est en attente
 
 ## Section 6 - Géolocalisation
 

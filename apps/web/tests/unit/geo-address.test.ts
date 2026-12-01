@@ -1,8 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
-import GeoAddress from '../../src/components/GeoAddress.vue';
+import GeoAddress, {
+  REFRESH_INTERVAL_MS,
+  MAX_REFRESHES,
+} from '../../src/components/GeoAddress.vue';
 import { usePuzzleStore } from '../../src/stores/puzzle';
 import en from '../../src/i18n/locales/en.json';
 import type { GeoInfo } from '../../src/types/puzzle';
@@ -88,5 +91,63 @@ describe('GeoAddress', () => {
     await flushPromises();
 
     expect(wrapper.find('[role="alert"]').text()).toBe('No position');
+  });
+
+  describe('refresh while pending', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('reloads the puzzle until the status changes, then stops', async () => {
+      vi.useFakeTimers();
+      const store = usePuzzleStore();
+      vi.spyOn(store, 'fetchById').mockResolvedValue();
+      const wrapper = mountGeo({ ...EMPTY, status: 'pending' });
+
+      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
+      expect(store.fetchById).toHaveBeenCalledWith('col-1', 'pzl-1');
+      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
+      expect(store.fetchById).toHaveBeenCalledTimes(2);
+
+      await wrapper.setProps({ geo: { ...EMPTY, city: 'Meaux' } });
+      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 3);
+      expect(store.fetchById).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops after the maximum number of reloads', async () => {
+      vi.useFakeTimers();
+      const store = usePuzzleStore();
+      vi.spyOn(store, 'fetchById').mockResolvedValue();
+      mountGeo({ ...EMPTY, status: 'pending' });
+
+      await vi.advanceTimersByTimeAsync(
+        REFRESH_INTERVAL_MS * (MAX_REFRESHES + 5),
+      );
+      expect(store.fetchById).toHaveBeenCalledTimes(MAX_REFRESHES);
+    });
+
+    it('stops when the component is unmounted and keeps going after a failed reload', async () => {
+      vi.useFakeTimers();
+      const store = usePuzzleStore();
+      vi.spyOn(store, 'fetchById')
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue();
+      const wrapper = mountGeo({ ...EMPTY, status: 'pending' });
+
+      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 2);
+      expect(store.fetchById).toHaveBeenCalledTimes(2);
+
+      wrapper.unmount();
+      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 3);
+      expect(store.fetchById).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not reload when the address is already known', async () => {
+      vi.useFakeTimers();
+      const store = usePuzzleStore();
+      vi.spyOn(store, 'fetchById').mockResolvedValue();
+      mountGeo(EMPTY);
+
+      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 3);
+      expect(store.fetchById).not.toHaveBeenCalled();
+    });
   });
 });
