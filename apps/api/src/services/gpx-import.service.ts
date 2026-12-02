@@ -27,7 +27,8 @@ export interface ImportProblem {
     | 'POSITION_MOVED'
     | 'FINALS_KEPT'
     | 'MISSING_REQUIRED'
-    | 'GC_WITHOUT_POSITION';
+    | 'GC_WITHOUT_POSITION'
+    | 'ADVENTURE_LAB';
   blocking: boolean;
   message: string;
 }
@@ -75,6 +76,9 @@ export interface GpxImportReport extends ImportResult {
  */
 export const POSITION_CHANGE_THRESHOLD_M = 50;
 
+/** Below this distance, two positions are the same point (rounding of the exports). */
+const SAME_POINT_M = 5;
+
 /**
  * Imports the geocaches of a GPX file into a collection, or only analyzes them.
  *
@@ -85,6 +89,7 @@ export const POSITION_CHANGE_THRESHOLD_M = 50;
  * - A corrected position (c:geo, GSAK) becomes validated final coordinates, since
  *   only the owner imports, unless final coordinates are already pending or set.
  * - A GC code repeated in the file is imported once; the repeats are skipped.
+ * - Adventure Labs are not puzzles: they are listed in the report, never imported.
  * - Template field modes apply: disabled fields are dropped and reported. A
  *   missing required field, or a GC code without a position, blocks the import.
  *
@@ -131,6 +136,23 @@ export class GpxImportService {
       items: [],
     };
     const writes: ImportWrites = { create: [], update: [], finals: [] };
+    // Adventure Labs are app-based stages, not puzzles: reported, never imported
+    for (const title of parsed.adventureLabs ?? []) {
+      report.items.push({
+        title,
+        gcCode: null,
+        action: 'skip',
+        changes: [],
+        final: null,
+        problems: [
+          {
+            code: 'ADVENTURE_LAB',
+            blocking: false,
+            message: 'Adventure Lab: not a puzzle, not imported',
+          },
+        ],
+      });
+    }
     if (parsed.caches.length === 0) return { report, writes };
 
     const modes = await this.repo.findTemplateModes(collectionId);
@@ -312,6 +334,19 @@ function refresh(
     return { data, changes };
   }
   if (row.lat === match.lat && row.lon === match.lon) return { data, changes };
+
+  // A geocaching.com file holds the corrected position of solved caches: when it is
+  // the final coordinates already confirmed, the move is expected, not a problem
+  const isConfirmedFinal =
+    !row.publishedKnown &&
+    match.finalStatus === 'validated' &&
+    match.finalLat != null &&
+    match.finalLon != null &&
+    distanceMeters(
+      { lat: match.finalLat, lon: match.finalLon },
+      { lat: row.lat, lon: row.lon },
+    ) <= SAME_POINT_M;
+  if (isConfirmedFinal) return { data, changes };
 
   const doubtful =
     !row.publishedKnown &&

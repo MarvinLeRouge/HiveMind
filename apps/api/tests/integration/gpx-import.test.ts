@@ -203,7 +203,7 @@ describe('POST /collections/:id/import/gpx', () => {
     const first = await upload();
     expect(first.statusCode).toBe(201);
     expect(first.json()).toMatchObject({
-      created: 3,
+      created: 2,
       skippedWaypoints: 3,
       finalsSet: 2,
     });
@@ -225,11 +225,11 @@ describe('POST /collections/:id/import/gpx', () => {
       data: { status: 'in_progress', title: 'Renamed locally' },
     });
     const second = await upload();
-    // Only the puzzle renamed locally changes; the other two are left untouched
+    // Only the puzzle renamed locally changes; the other one is left untouched
     expect(second.json()).toMatchObject({
       created: 0,
       updated: 1,
-      unchanged: 2,
+      unchanged: 1,
       finalsSet: 0,
       finalsSkipped: ['Corrected mystery', 'Corrected, original waypoint only'],
       blocking: false,
@@ -254,7 +254,7 @@ describe('POST /collections/:id/import/gpx', () => {
       status: 'in_progress',
       finalStatus: 'validated',
     });
-    expect(await prisma.puzzle.count({ where: { collectionId } })).toBe(3);
+    expect(await prisma.puzzle.count({ where: { collectionId } })).toBe(2);
   });
 
   it('appends to existing puzzles with correct sortOrder', async () => {
@@ -312,19 +312,33 @@ describe('POST /collections/:id/import/gpx', () => {
     const analysis = await upload('?dryRun=true');
     expect(analysis.statusCode).toBe(200);
     expect(analysis.json()).toMatchObject({
-      created: 3,
+      created: 2,
       finalsSet: 2,
       blocking: false,
     });
+    // The Adventure Lab is reported as skipped, not imported
     expect(
-      analysis.json().items.map((i: { action: string }) => i.action),
-    ).toEqual(['create', 'create', 'create']);
+      analysis
+        .json()
+        .items.map((i: { title: string; action: string }) => [
+          i.title,
+          i.action,
+        ]),
+    ).toEqual([
+      ['007 Adventure lab', 'skip'],
+      ['Corrected mystery', 'create'],
+      ['Corrected, original waypoint only', 'create'],
+    ]);
+    expect(analysis.json().items[0].problems[0]).toMatchObject({
+      code: 'ADVENTURE_LAB',
+      blocking: false,
+    });
     expect(await prisma.puzzle.count({ where: { collectionId } })).toBe(0);
 
     const imported = await upload();
     expect(imported.statusCode).toBe(201);
     expect(imported.json().items).toEqual(analysis.json().items);
-    expect(await prisma.puzzle.count({ where: { collectionId } })).toBe(3);
+    expect(await prisma.puzzle.count({ where: { collectionId } })).toBe(2);
   });
 
   it('reports blocking problems on a dry run and refuses the import with 400', async () => {
@@ -364,10 +378,10 @@ describe('POST /collections/:id/import/gpx', () => {
       .json()
       .items.filter((i: { action: string }) => i.action === 'skip');
     expect(blocked.map((i: { title: string }) => i.title)).toEqual([
-      'Corrected, original waypoint only',
       '007 Adventure lab',
+      'Corrected, original waypoint only',
     ]);
-    expect(blocked[0].problems[0]).toMatchObject({
+    expect(blocked[1].problems[0]).toMatchObject({
       code: 'MISSING_REQUIRED',
       blocking: true,
     });

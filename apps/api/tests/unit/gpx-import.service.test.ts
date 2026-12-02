@@ -360,4 +360,72 @@ describe('GpxImportService.import', () => {
     });
     expect(repo.applyImport).not.toHaveBeenCalled();
   });
+
+  it('reports Adventure Labs as skipped, never imported', async () => {
+    const repo = makeRepo();
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [cache()],
+      skippedWaypoints: 0,
+      adventureLabs: ['Lab of the town'],
+    });
+
+    expect(report.items[0]).toMatchObject({
+      title: 'Lab of the town',
+      action: 'skip',
+      problems: [{ code: 'ADVENTURE_LAB', blocking: false }],
+    });
+    expect(report).toMatchObject({ created: 1, blocking: false });
+    expect(writesOf(repo).create).toHaveLength(1);
+  });
+
+  it('keeps quiet when a moved position is the final coordinates already confirmed', async () => {
+    const repo = makeRepo([
+      existing({
+        title: 'Mystery #1',
+        finalStatus: 'validated',
+        finalLat: 45.01,
+        finalLon: 5,
+      }),
+    ]);
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [cache({ lat: 45.010001 })],
+      skippedWaypoints: 0,
+    });
+
+    expect(report.items[0]!.problems).toEqual([]);
+    expect(report.positionsNotApplied).toEqual([]);
+    expect(report.items[0]!.changes.map((c) => c.field)).not.toContain(
+      'position',
+    );
+  });
+
+  it('still reports a move that differs from pending or distant final coordinates', async () => {
+    const repo = makeRepo([
+      existing({
+        id: 'p',
+        title: 'Pending',
+        gcCode: 'GC1',
+        finalStatus: 'pending',
+        finalLat: 45.01,
+        finalLon: 5,
+      }),
+      existing({
+        id: 'f',
+        title: 'Far',
+        gcCode: 'GC2',
+        finalStatus: 'validated',
+        finalLat: 45.02,
+        finalLon: 5,
+      }),
+    ]);
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [
+        cache({ title: 'Pending', gcCode: 'GC1', lat: 45.01 }),
+        cache({ title: 'Far', gcCode: 'GC2', lat: 45.01 }),
+      ],
+      skippedWaypoints: 0,
+    });
+
+    expect(report.positionsNotApplied).toEqual(['Pending', 'Far']);
+  });
 });

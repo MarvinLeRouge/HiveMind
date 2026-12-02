@@ -41,11 +41,13 @@ describe('GpxParserService.parse, geocaching.com export', () => {
 });
 
 describe('GpxParserService.parse, c:geo export', () => {
-  const { caches, skippedWaypoints } = parser.parse(fixture('cgeo.gpx'));
+  const { caches, skippedWaypoints, adventureLabs } = parser.parse(
+    fixture('cgeo.gpx'),
+  );
   const byCode = (code: string) => caches.find((c) => c.gcCode === code)!;
 
-  it('keeps the three caches and skips original coordinates and notes', () => {
-    expect(caches).toHaveLength(3);
+  it('keeps the two caches and skips original coordinates and notes', () => {
+    expect(caches.map((c) => c.gcCode)).toEqual(['GCTEST3', 'GCTEST4']);
     expect(skippedWaypoints).toBe(3);
   });
 
@@ -67,11 +69,9 @@ describe('GpxParserService.parse, c:geo export', () => {
     });
   });
 
-  it('gives an Adventure Lab no GC code and keeps its name as text', () => {
-    const lab = caches.find((c) => !c.gcCode)!;
-    expect(lab.title).toBe('007 Adventure lab');
-    expect(lab).toMatchObject({ lat: 45.5, lon: 6.1, publishedKnown: false });
-    expect(lab).not.toHaveProperty('corrected');
+  it('lists Adventure Labs apart, by name kept as text, instead of as caches', () => {
+    expect(adventureLabs).toEqual(['007 Adventure lab']);
+    expect(caches.some((c) => c.title === '007 Adventure lab')).toBe(false);
   });
 });
 
@@ -102,6 +102,7 @@ describe('GpxParserService.parse, edge cases', () => {
     expect(parser.parse('<gpx></gpx>')).toEqual({
       caches: [],
       skippedWaypoints: 0,
+      adventureLabs: [],
     });
   });
 

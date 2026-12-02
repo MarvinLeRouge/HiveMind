@@ -240,5 +240,67 @@
     "finalConfirmed": "Final coordinates confirmed",
     "finalProposed": "Final coordinates proposed",
     "published": "Published"
+  },
+  "import": {
+    "link": "Import",
+    "title": "Import a GPX file",
+    "file": "GPX file",
+    "fileHelp": "Exports from geocaching.com (pocket query or cache download), c:geo or GSAK. Caches already in the collection are matched by GC code and refreshed; their status, notes and final coordinates are kept.",
+    "analyze": "Analyze",
+    "analyzing": "Analyzing…",
+    "report": "Import report",
+    "items": "Geocaches of the file",
+    "blocked": "Some geocaches have a blocking problem: fix the file or the template, then analyze again. Nothing has been imported.",
+    "done": "Import done.",
+    "backToCollection": "Back to the collection",
+    "problemsOnly": "Problems only ({count})",
+    "otherFile": "Choose another file",
+    "confirm": "Import",
+    "importing": "Importing…",
+    "noItems": "Nothing to show.",
+    "finalSet": "final coordinates confirmed from the file",
+    "ignoredFields": "Ignored, disabled by the template: {fields}",
+    "summary": {
+      "created": "To create",
+      "updated": "To update",
+      "unchanged": "Unchanged",
+      "skipped": "Skipped",
+      "finalsSet": "Final coordinates",
+      "waypoints": "Other waypoints"
+    },
+    "action": {
+      "create": "New",
+      "update": "Update",
+      "unchanged": "Unchanged",
+      "skip": "Skipped"
+    },
+    "fields": {
+      "title": "Title",
+      "difficulty": "Difficulty",
+      "terrain": "Terrain",
+      "hint": "Hint",
+      "position": "Position",
+      "gcCode": "GC code",
+      "coords": "Coordinates",
+      "spoiler": "Spoiler"
+    },
+    "problem": {
+      "DUPLICATE_IN_FILE": "This GC code appears more than once in the file: only the first one is imported",
+      "POSITION_MOVED": "The position moved by more than 50 m in a file that does not tell published from corrected positions: it is not applied",
+      "FINALS_KEPT": "Final coordinates are already proposed or confirmed: the corrected position of the file is not applied",
+      "MISSING_REQUIRED": "A field required by the template is missing",
+      "GC_WITHOUT_POSITION": "A GC code needs a position",
+      "ADVENTURE_LAB": "Adventure Lab: not a puzzle, not imported"
+    },
+    "change": "{field}: {from} → {to}",
+    "empty": "(empty)",
+    "summaryDone": {
+      "created": "Created",
+      "updated": "Updated",
+      "unchanged": "Unchanged",
+      "skipped": "Skipped",
+      "finalsSet": "Final coordinates",
+      "waypoints": "Other waypoints"
+    }
   }
 }

@@ -240,5 +240,67 @@
     "finalConfirmed": "Coordonnées finales confirmées",
     "finalProposed": "Coordonnées finales proposées",
     "published": "Publiées"
+  },
+  "import": {
+    "link": "Importer",
+    "title": "Importer un fichier GPX",
+    "file": "Fichier GPX",
+    "fileHelp": "Exports de geocaching.com (pocket query ou téléchargement d'une cache), c:geo ou GSAK. Les caches déjà présentes dans la collection sont reconnues par leur code GC et mises à jour ; leur statut, leurs notes et leurs coordonnées finales sont conservés.",
+    "analyze": "Analyser",
+    "analyzing": "Analyse…",
+    "report": "Rapport d'import",
+    "items": "Géocaches du fichier",
+    "blocked": "Des géocaches ont un problème bloquant : corrigez le fichier ou le modèle, puis relancez l'analyse. Rien n'a été importé.",
+    "done": "Import terminé.",
+    "backToCollection": "Retour à la collection",
+    "problemsOnly": "Problèmes seulement ({count})",
+    "otherFile": "Choisir un autre fichier",
+    "confirm": "Importer",
+    "importing": "Import…",
+    "noItems": "Rien à afficher.",
+    "finalSet": "coordonnées finales confirmées depuis le fichier",
+    "ignoredFields": "Ignorés, désactivés par le modèle : {fields}",
+    "summary": {
+      "created": "À créer",
+      "updated": "À mettre à jour",
+      "unchanged": "Inchangées",
+      "skipped": "Ignorées",
+      "finalsSet": "Coordonnées finales",
+      "waypoints": "Autres waypoints"
+    },
+    "action": {
+      "create": "Nouvelle",
+      "update": "Mise à jour",
+      "unchanged": "Inchangée",
+      "skip": "Ignorée"
+    },
+    "fields": {
+      "title": "Titre",
+      "difficulty": "Difficulté",
+      "terrain": "Terrain",
+      "hint": "Indice",
+      "position": "Position",
+      "gcCode": "Code GC",
+      "coords": "Coordonnées",
+      "spoiler": "Spoiler"
+    },
+    "problem": {
+      "DUPLICATE_IN_FILE": "Ce code GC apparaît plusieurs fois dans le fichier : seule la première occurrence est importée",
+      "POSITION_MOVED": "La position a bougé de plus de 50 m dans un fichier qui ne distingue pas position publiée et corrigée : elle n'est pas appliquée",
+      "FINALS_KEPT": "Des coordonnées finales sont déjà proposées ou confirmées : la position corrigée du fichier n'est pas appliquée",
+      "MISSING_REQUIRED": "Un champ obligatoire du modèle est manquant",
+      "GC_WITHOUT_POSITION": "Un code GC exige une position",
+      "ADVENTURE_LAB": "Adventure Lab : ce n'est pas une énigme, elle n'est pas importée"
+    },
+    "change": "{field} : {from} → {to}",
+    "empty": "(vide)",
+    "summaryDone": {
+      "created": "Créées",
+      "updated": "Mises à jour",
+      "unchanged": "Inchangées",
+      "skipped": "Ignorées",
+      "finalsSet": "Coordonnées finales",
+      "waypoints": "Autres waypoints"
+    }
   }
 }

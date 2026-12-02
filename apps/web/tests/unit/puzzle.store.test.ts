@@ -129,6 +129,44 @@ describe('usePuzzleStore', () => {
     });
   });
 
+  describe('importGpx', () => {
+    const report = { created: 1, items: [] };
+    const file = new File(['<gpx/>'], 'caches.gpx', {
+      type: 'application/octet-stream',
+    });
+
+    it('analyzes with dryRun without reloading the puzzles', async () => {
+      mockFetch.mockResolvedValueOnce(report);
+      const store = usePuzzleStore();
+
+      await expect(
+        store.importGpx('col-1', file, { dryRun: true }),
+      ).resolves.toEqual(report);
+
+      const [url, options] = mockFetch.mock.calls[0]!;
+      expect(url).toMatch(/\/collections\/col-1\/import\/gpx\?dryRun=true$/);
+      const sent = (options!.body as FormData).get('file') as File;
+      expect(sent.name).toBe('caches.gpx');
+      expect(sent.type).toBe('application/gpx+xml');
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('imports, then reloads the puzzle list', async () => {
+      mockFetch
+        .mockResolvedValueOnce(report)
+        .mockResolvedValueOnce([mockPuzzle]);
+      const store = usePuzzleStore();
+
+      await store.importGpx('col-1', file);
+
+      expect(mockFetch.mock.calls[0]![0]).toMatch(/\/import\/gpx$/);
+      expect(mockFetch.mock.calls[1]![0]).toMatch(
+        /\/collections\/col-1\/puzzles$/,
+      );
+      expect(store.puzzles).toEqual([mockPuzzle]);
+    });
+  });
+
   describe('delete', () => {
     it('removes the puzzle from the list and clears current', async () => {
       mockFetch.mockResolvedValueOnce(undefined);

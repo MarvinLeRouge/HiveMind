@@ -55,6 +55,7 @@ const gpxImportReportSchema = importResultSchema.extend({
             'FINALS_KEPT',
             'MISSING_REQUIRED',
             'GC_WITHOUT_POSITION',
+            'ADVENTURE_LAB',
           ]),
           blocking: z.boolean(),
           message: z.string(),
