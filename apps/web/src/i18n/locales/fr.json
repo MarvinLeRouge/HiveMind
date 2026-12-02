@@ -236,9 +236,9 @@
     "title": "Carte des puzzles",
     "show": "Carte",
     "list": "Liste",
-    "final": "Coordonnées finales",
-    "finalValidated": "validées",
-    "finalPending": "en attente de validation",
-    "unplaced": "{count} puzzle sans position | {count} puzzles sans position"
+    "unplaced": "{count} puzzle sans position | {count} puzzles sans position",
+    "finalConfirmed": "Coordonnées finales confirmées",
+    "finalProposed": "Coordonnées finales proposées",
+    "published": "Publiées"
   }
 }

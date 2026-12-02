@@ -161,6 +161,7 @@ Generated automatically from Conventional Commits history.
 - **deps:** Bump fastify-plugin from 5.1.0 to 6.0.1
 - **deps:** Bump fastify-type-provider-zod from 6.1.0 to 7.0.0
 - **deps:** Bump @fastify/swagger-ui from 5.2.5 to 6.1.5
+- **changelog:** Update CHANGELOG.md
 
 ### Documentation
 
@@ -248,6 +249,7 @@ Generated automatically from Conventional Commits history.
 - **web:** Higher-contrast map markers in both themes (FEAT-009)
 - **web:** Map colors tell solved puzzles from unsolved ones (FEAT-010)
 - **web:** Cluster nearby map markers (FEAT-011)
+- **web:** One marker per position kind on the map (FEAT-012)
 
 ### Refactoring
 

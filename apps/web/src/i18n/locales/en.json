@@ -236,9 +236,9 @@
     "title": "Puzzle map",
     "show": "Map",
     "list": "List",
-    "final": "Final coordinates",
-    "finalValidated": "validated",
-    "finalPending": "pending validation",
-    "unplaced": "{count} puzzle without position | {count} puzzles without position"
+    "unplaced": "{count} puzzle without position | {count} puzzles without position",
+    "finalConfirmed": "Final coordinates confirmed",
+    "finalProposed": "Final coordinates proposed",
+    "published": "Published"
   }
 }
