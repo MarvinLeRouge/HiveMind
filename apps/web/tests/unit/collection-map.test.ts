@@ -187,15 +187,45 @@ describe('CollectionMap', () => {
     expect(push).toHaveBeenCalledWith('/collections/col-1/puzzles/a');
   });
 
-  it('fills the markers with fixed status colors that do not depend on the theme', () => {
+  it('colors unsolved puzzles warm and solved ones green, with a check on verified', () => {
     mountMap([
-      puzzle({ id: 'a', title: 'A', status: 'in_progress' }),
-      puzzle({ id: 'b', title: 'B', status: 'unknown' }),
+      puzzle({ id: 'a', title: 'A', status: 'open' }),
+      puzzle({ id: 'b', title: 'B', status: 'in_progress' }),
+      puzzle({ id: 'c', title: 'C', status: 'solved' }),
+      puzzle({ id: 'd', title: 'D', status: 'verified' }),
+      puzzle({ id: 'e', title: 'E', status: 'unknown' }),
     ]);
 
-    expect(calls.markers[0]!.html).toContain('background:#ea580c');
-    expect(calls.markers[0]!.html).toContain('border:3px solid white');
-    expect(calls.markers[1]!.html).toContain('background:#6b7280');
-    expect(calls.markers[0]!.html).not.toContain('var(--status');
+    const html = calls.markers.map((m) => m.html);
+    expect(html[0]).toContain('background:#dc2626');
+    expect(html[1]).toContain('background:#f59e0b');
+    expect(html[2]).toContain('background:#16a34a');
+    expect(html[3]).toContain('background:#166534');
+    expect(html[4]).toContain('background:#6b7280');
+    expect(html.filter((h) => h.includes('<svg'))).toEqual([html[3]]);
+    expect(html[0]).toContain('border:3px solid white');
+    expect(html.join('')).not.toContain('var(--status');
+  });
+
+  it('fills the final flag green once validated and grey while pending', () => {
+    mountMap([
+      puzzle({
+        id: 'v',
+        title: 'V',
+        final: { ...NO_FINAL, status: 'validated', lat: 48.6, lon: 2.6 },
+      }),
+      puzzle({
+        id: 'p',
+        title: 'P',
+        final: { ...NO_FINAL, status: 'pending', lat: 48.7, lon: 2.7 },
+      }),
+    ]);
+
+    expect(calls.markers[1]!.html).toContain('fill="#16a34a"');
+    expect(calls.markers[3]!.html).toContain('fill="#6b7280"');
+    expect(calls.lines.map((l) => l.options['color'])).toEqual([
+      '#16a34a',
+      '#6b7280',
+    ]);
   });
 });
