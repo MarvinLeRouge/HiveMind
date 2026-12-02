@@ -80,6 +80,7 @@
 - [x] DOCS-002 - Plan the geolocation section (Section 6)
 - [x] FIX-007 - Scope the e2e note Save button to the notes list (strict-mode clash with the final coordinates Save button, E2E red on main after FEAT-004)
 - [x] FIX-008 - Show the address without a page reload: the puzzle page reloads the puzzle every 3 s (at most 20 times) while its geocoding is pending
+- [x] FIX-009 - Decode numeric character references in GPX files (c:geo writes emojis as `&#127907;`, titles showed them raw)
 
 ## Section 6 - Geolocation
 

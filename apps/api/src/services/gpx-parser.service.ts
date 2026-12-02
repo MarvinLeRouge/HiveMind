@@ -79,6 +79,8 @@ export class GpxParserService {
     removeNSPrefix: true,
     // Keep values as text: names like "007" or "1E5" must not turn into numbers
     parseTagValue: false,
+    // Decode numeric character references: c:geo writes emojis as &#127907;
+    htmlEntities: true,
   });
 
   /**
