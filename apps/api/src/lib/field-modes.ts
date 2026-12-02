@@ -59,15 +59,15 @@ export function assertFieldModes(
 
 /**
  * Applies the template modes to imported puzzles (position already parsed into
- * lat/lon): disabled fields are dropped and reported, and the import is refused
- * (400) when a puzzle lacks a required field, listing the puzzles.
+ * lat/lon) without refusing anything: disabled fields are dropped and reported,
+ * and each row lists the required fields it lacks (empty when complete).
  */
-export function applyImportFieldModes<T extends { title: string }>(
+export function inspectImportFieldModes<T extends { title: string }>(
   modes: FieldModes,
   rows: T[],
-): { rows: T[]; ignoredFields: string[] } {
+): { rows: T[]; ignoredFields: string[]; missing: string[][] } {
   const ignored = new Set<string>();
-  const missing: string[] = [];
+  const missing: string[][] = [];
 
   const kept = rows.map((row) => {
     const copy: Record<string, unknown> = { ...row };
@@ -82,9 +82,27 @@ export function applyImportFieldModes<T extends { title: string }>(
         lacking.push(field);
       }
     }
-    if (lacking.length) missing.push(`${row.title} (${lacking.join(', ')})`);
+    missing.push(lacking);
     return copy as T;
   });
+
+  return { rows: kept, ignoredFields: [...ignored], missing };
+}
+
+/**
+ * Applies the template modes to imported puzzles (position already parsed into
+ * lat/lon): disabled fields are dropped and reported, and the import is refused
+ * (400) when a puzzle lacks a required field, listing the puzzles.
+ */
+export function applyImportFieldModes<T extends { title: string }>(
+  modes: FieldModes,
+  rows: T[],
+): { rows: T[]; ignoredFields: string[] } {
+  const inspected = inspectImportFieldModes(modes, rows);
+  const missing = inspected.rows
+    .map((row, i) => ({ row, lacking: inspected.missing[i]! }))
+    .filter(({ lacking }) => lacking.length)
+    .map(({ row, lacking }) => `${row.title} (${lacking.join(', ')})`);
 
   if (missing.length) {
     const shown = missing.slice(0, 10).join(', ');
@@ -93,5 +111,5 @@ export function applyImportFieldModes<T extends { title: string }>(
       `Missing fields required by the template: ${shown}${more}`,
     );
   }
-  return { rows: kept, ignoredFields: [...ignored] };
+  return { rows: inspected.rows, ignoredFields: inspected.ignoredFields };
 }
