@@ -94,3 +94,7 @@
 - [x] FEAT-009 - Map marker contrast: larger markers with a white ring and dark halo, fixed status colors in both themes, final flag readable in dark mode, tiles dimmed in dark mode
 - [x] FEAT-010 - Map colors: solved and verified puzzles in a color distinct from unsolved ones (red/orange unsolved, greens solved, check on verified, final flag green when validated, grey when pending)
 - [x] FEAT-011 - Cluster nearby map markers (leaflet.markercluster 1.x, Dependabot major ignore): count bubbles, green when every puzzle inside is solved; final lines drawn only when both ends are outside a bubble
+- [x] FEAT-012 - Map markers by position kind: status disc at the published position; confirmed final coordinates as a single checked disc at the final position (published position in the popup); pending proposal as a dashed hollow disc linked to the published one by a dashed line. The check now means confirmed final coordinates; verified keeps its dark green
+- [ ] FEAT-013 - GPX import analysis: dry-run mode returning a per-puzzle report (new, updated with changes, unchanged, problem with its reason), duplicates inside the file detected
+- [ ] FEAT-014 - GPX import screen on the collection page (owner): file drop, analysis report, confirmation
+- [ ] FEAT-015 - CSV import: column mapping screen and update of existing puzzles instead of duplicates (low priority)

@@ -165,44 +165,6 @@ describe('CollectionMap', () => {
     );
   });
 
-  it('draws the final coordinates with a solid line once validated, dashed while pending', () => {
-    mountMap([
-      puzzle({
-        id: 'v',
-        title: 'V',
-        final: { ...NO_FINAL, status: 'validated', lat: 48.6, lon: 2.6 },
-      }),
-      puzzle({
-        id: 'p',
-        title: 'P',
-        final: { ...NO_FINAL, status: 'pending', lat: 48.7, lon: 2.7 },
-      }),
-    ]);
-
-    expect(calls.markers.map((m) => m.title)).toEqual([
-      'V',
-      'V (validated)',
-      'P',
-      'P (pending validation)',
-    ]);
-    expect(calls.lines).toEqual([
-      {
-        points: [
-          [48.5, 2.5],
-          [48.6, 2.6],
-        ],
-        options: expect.objectContaining({ dashArray: undefined }),
-      },
-      {
-        points: [
-          [48.5, 2.5],
-          [48.7, 2.7],
-        ],
-        options: expect.objectContaining({ dashArray: '4 6' }),
-      },
-    ]);
-  });
-
   it('redraws when the puzzles change and removes the map on unmount', async () => {
     const wrapper = mountMap([puzzle({ id: 'a', title: 'A' })]);
 
@@ -231,48 +193,6 @@ describe('CollectionMap', () => {
     expect(push).toHaveBeenCalledWith('/collections/col-1/puzzles/a');
   });
 
-  it('colors unsolved puzzles warm and solved ones green, with a check on verified', () => {
-    mountMap([
-      puzzle({ id: 'a', title: 'A', status: 'open' }),
-      puzzle({ id: 'b', title: 'B', status: 'in_progress' }),
-      puzzle({ id: 'c', title: 'C', status: 'solved' }),
-      puzzle({ id: 'd', title: 'D', status: 'verified' }),
-      puzzle({ id: 'e', title: 'E', status: 'unknown' }),
-    ]);
-
-    const html = calls.markers.map((m) => m.html);
-    expect(html[0]).toContain('background:#dc2626');
-    expect(html[1]).toContain('background:#f59e0b');
-    expect(html[2]).toContain('background:#16a34a');
-    expect(html[3]).toContain('background:#166534');
-    expect(html[4]).toContain('background:#6b7280');
-    expect(html.filter((h) => h.includes('<svg'))).toEqual([html[3]]);
-    expect(html[0]).toContain('border:3px solid white');
-    expect(html.join('')).not.toContain('var(--status');
-  });
-
-  it('fills the final flag green once validated and grey while pending', () => {
-    mountMap([
-      puzzle({
-        id: 'v',
-        title: 'V',
-        final: { ...NO_FINAL, status: 'validated', lat: 48.6, lon: 2.6 },
-      }),
-      puzzle({
-        id: 'p',
-        title: 'P',
-        final: { ...NO_FINAL, status: 'pending', lat: 48.7, lon: 2.7 },
-      }),
-    ]);
-
-    expect(calls.markers[1]!.html).toContain('fill="#16a34a"');
-    expect(calls.markers[3]!.html).toContain('fill="#6b7280"');
-    expect(calls.lines.map((l) => l.options['color'])).toEqual([
-      '#16a34a',
-      '#6b7280',
-    ]);
-  });
-
   it('groups markers in clusters, green when every puzzle inside is solved', () => {
     mountMap([puzzle({ id: 'a', title: 'A' })]);
     const options = calls.clusterOptions!;
@@ -298,19 +218,94 @@ describe('CollectionMap', () => {
     expect(calls.clusterClear).toHaveBeenCalled();
   });
 
-  it('draws a final coordinates line only when both of its ends are outside clusters', () => {
-    calls.clustered.add('C (validated)');
+  const finalOf = (
+    status: 'validated' | 'pending',
+    lat: number,
+    lon: number,
+  ) => ({
+    ...NO_FINAL,
+    status,
+    lat,
+    lon,
+  });
+
+  it('colors markers by status, warm while unsolved and green once solved', () => {
+    mountMap([
+      puzzle({ id: 'a', title: 'A', status: 'open' }),
+      puzzle({ id: 'b', title: 'B', status: 'in_progress' }),
+      puzzle({ id: 'c', title: 'C', status: 'solved' }),
+      puzzle({ id: 'd', title: 'D', status: 'verified' }),
+      puzzle({ id: 'e', title: 'E', status: 'unknown' }),
+    ]);
+
+    const html = calls.markers.map((m) => m.html);
+    expect(html[0]).toContain('background:#dc2626');
+    expect(html[1]).toContain('background:#f59e0b');
+    expect(html[2]).toContain('background:#16a34a');
+    expect(html[3]).toContain('background:#166534');
+    expect(html[4]).toContain('background:#6b7280');
+    // The check means confirmed final coordinates, not the verified status
+    expect(html.some((h) => h.includes('<svg'))).toBe(false);
+    expect(html.join('')).not.toContain('var(--status');
+  });
+
+  it('draws a single checked disc at confirmed final coordinates, with the published position in the popup', () => {
     mountMap([
       puzzle({
         id: 'v',
         title: 'V',
-        final: { ...NO_FINAL, status: 'validated', lat: 48.6, lon: 2.6 },
+        status: 'solved',
+        lat: 48.858333,
+        lon: 2.35,
+        final: finalOf('validated', 48.6, 2.6),
       }),
+    ]);
+
+    expect(calls.markers).toHaveLength(1);
+    expect(calls.markers[0]!.pos).toEqual([48.6, 2.6]);
+    expect(calls.markers[0]!.title).toBe('V (Final coordinates confirmed)');
+    expect(calls.markers[0]!.html).toContain('background:#16a34a');
+    expect(calls.markers[0]!.html).toContain('<svg');
+    expect(calls.lines).toHaveLength(0);
+    expect(calls.markers[0]!.popup!.textContent).toContain(
+      'Published: N 48° 51.500 E 002° 21.000',
+    );
+  });
+
+  it('draws a pending proposal as a dashed hollow disc linked by a dashed line', () => {
+    mountMap([
       puzzle({
-        id: 'c',
-        title: 'C',
-        final: { ...NO_FINAL, status: 'validated', lat: 48.7, lon: 2.7 },
+        id: 'p',
+        title: 'P',
+        status: 'in_progress',
+        final: finalOf('pending', 48.7, 2.7),
       }),
+    ]);
+
+    expect(calls.markers.map((m) => m.title)).toEqual([
+      'P',
+      'P (Final coordinates proposed)',
+    ]);
+    expect(calls.markers[1]!.html).toContain('border:3px dashed #f59e0b');
+    expect(calls.lines).toEqual([
+      {
+        points: [
+          [48.5, 2.5],
+          [48.7, 2.7],
+        ],
+        options: expect.objectContaining({
+          dashArray: '4 6',
+          color: '#6b7280',
+        }),
+      },
+    ]);
+  });
+
+  it('draws a proposal line only when both of its ends are outside clusters', () => {
+    calls.clustered.add('C (Final coordinates proposed)');
+    mountMap([
+      puzzle({ id: 'v', title: 'V', final: finalOf('pending', 48.6, 2.6) }),
+      puzzle({ id: 'c', title: 'C', final: finalOf('pending', 48.7, 2.7) }),
     ]);
 
     expect(calls.lines).toHaveLength(2);

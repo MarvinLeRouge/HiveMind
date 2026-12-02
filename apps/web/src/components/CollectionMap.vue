@@ -21,28 +21,27 @@
         {{ t(`puzzle.status.${s}`) }}
       </span>
       <span class="inline-flex items-center gap-1">
-        <svg width="12" height="15" viewBox="0 0 16 20" aria-hidden="true">
-          <path
-            :d="FLAG_PATH"
-            :fill="FLAG_COLORS.validated"
-            stroke="white"
-            stroke-width="1.5"
-            stroke-linejoin="round"
-          />
-        </svg>
-        {{ t('map.final') }} ({{ t('map.finalValidated') }})
+        <span
+          class="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-white bg-neutral-500 shadow-[0_0_0_1px_rgb(0_0_0/0.6)]"
+        >
+          <svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true">
+            <path
+              :d="CHECK_PATH"
+              fill="none"
+              stroke="white"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+        {{ t('map.finalConfirmed') }}
       </span>
       <span class="inline-flex items-center gap-1">
-        <svg width="12" height="15" viewBox="0 0 16 20" aria-hidden="true">
-          <path
-            :d="FLAG_PATH"
-            :fill="FLAG_COLORS.pending"
-            stroke="white"
-            stroke-width="1.5"
-            stroke-linejoin="round"
-          />
-        </svg>
-        {{ t('map.final') }} ({{ t('map.finalPending') }})
+        <span
+          class="inline-block h-3.5 w-3.5 rounded-full border-2 border-dashed border-neutral-500 bg-white/80"
+        />
+        {{ t('map.finalProposed') }}
       </span>
       <span v-if="unplaced > 0">{{
         t('map.unplaced', { count: unplaced })
@@ -60,6 +59,7 @@ import 'leaflet.markercluster';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type { Puzzle } from '@/types/puzzle';
+import { formatCoords } from '@/lib/coords';
 
 const props = defineProps<{
   collectionId: string;
@@ -84,24 +84,20 @@ const STATUS_COLORS: Record<string, string> = {
   verified: '#166534',
 };
 const FALLBACK_COLOR = '#6b7280';
-/** Statuses drawn with a check mark (puzzle checked on the field). */
-const CHECKED = new Set(['verified']);
-const CHECK_SVG =
-  '<svg width="10" height="10" viewBox="0 0 10 10" style="display:block;margin:1px auto 0" aria-hidden="true"><path d="M2 5.2l2 2L8 3" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-/** Final coordinates flag fill: green once validated by the owner, grey while pending. */
-const FLAG_COLORS = { validated: '#16a34a', pending: '#6b7280' } as const;
-const FLAG_PATH = 'M2 19V2h11l-2.5 4L13 10H4';
-const flagSvg = (fill: string) =>
-  `<svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="${FLAG_PATH}" fill="${fill}" stroke="white" stroke-width="1.5" stroke-linejoin="round"/><path d="${FLAG_PATH}" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="0.6" stroke-linejoin="round"/></svg>`;
+const PENDING_LINE_COLOR = '#6b7280';
+const CHECK_PATH = 'M2 5.2l2 2L8 3';
+const CHECK_SVG = `<svg width="10" height="10" viewBox="0 0 10 10" style="display:block;margin:1px auto 0" aria-hidden="true"><path d="${CHECK_PATH}" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// White ring plus a dark halo, so a marker stands out on light and dark map areas
+const HALO = 'box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 1px 4px rgba(0,0,0,.5);';
 
 let map: L.Map | null = null;
 let layer: L.LayerGroup | null = null;
-/** Markers of published and final positions, grouped when they get close. */
+/** Puzzle markers, grouped when they get close. */
 let clusters: L.MarkerClusterGroup | null = null;
 
-/** A line from a published position to its final coordinates, with both markers. */
-type FinalLink = { line: L.Polyline; ends: [L.Marker, L.Marker] };
-let links: FinalLink[] = [];
+/** A pending proposal: dashed line from the published position to the proposed one. */
+type ProposalLink = { line: L.Polyline; ends: [L.Marker, L.Marker] };
+let links: ProposalLink[] = [];
 
 const SOLVED = new Set(['solved', 'verified']);
 /** Marker options carrying the puzzle status, read back by the cluster bubble. */
@@ -120,15 +116,15 @@ const clusterIcon = (cluster: L.MarkerCluster) => {
     .every((m) => SOLVED.has((m.options as StatusMarkerOptions).puzzleStatus));
   return L.divIcon({
     className: '',
-    html: `<span style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;border:3px solid white;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 1px 4px rgba(0,0,0,.5);background:${allSolved ? STATUS_COLORS['verified'] : '#1f2937'};color:white;font:600 13px/1 system-ui,sans-serif">${count}</span>`,
+    html: `<span style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;border:3px solid white;${HALO}background:${allSolved ? STATUS_COLORS['verified'] : '#1f2937'};color:white;font:600 13px/1 system-ui,sans-serif">${count}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });
 };
 
 /**
- * Shows a final coordinates line only when both of its markers are drawn on their
- * own: a line ending inside a cluster bubble would point at nothing.
+ * Shows a proposal line only when both of its markers are drawn on their own: a
+ * line ending inside a cluster bubble would point at nothing.
  */
 function syncLinks() {
   if (!layer || !clusters) return;
@@ -147,9 +143,11 @@ const unplaced = computed(() => props.puzzles.length - placed.value.length);
 /**
  * Popup content built as DOM nodes: titles are user input (textContent, no HTML),
  * and the link has its own listener because Leaflet stops clicks inside popups
- * from bubbling, so the router navigates instead of a full page load.
+ * from bubbling, so the router navigates instead of a full page load. With
+ * confirmed final coordinates, the published position is given as text since it
+ * has no marker.
  */
-function popup(p: Puzzle): HTMLElement {
+function popup(p: Puzzle, publishedNote = false): HTMLElement {
   const href = `/collections/${encodeURIComponent(props.collectionId)}/puzzles/${encodeURIComponent(p.id)}`;
   const content = document.createElement('div');
   const link = document.createElement('a');
@@ -165,27 +163,39 @@ function popup(p: Puzzle): HTMLElement {
     code.textContent = p.gcCode;
     content.append(code);
   }
+  if (publishedNote) {
+    const published = document.createElement('div');
+    published.textContent = `${t('map.published')}: ${formatCoords(p.lat, p.lon)}`;
+    content.append(published);
+  }
   return content;
 }
 
-// CSS markers instead of Leaflet's default PNG icons, which Vite does not resolve
-// White ring plus a dark halo, so a marker stands out on light and dark map areas
-const dot = (status: string) =>
+/** Status disc at a published position, or at confirmed final coordinates (with a check). */
+const dot = (status: string, confirmed = false) =>
   L.divIcon({
     className: '',
-    html: `<span style="display:block;width:18px;height:18px;border-radius:9999px;border:3px solid white;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 1px 4px rgba(0,0,0,.5);background:${STATUS_COLORS[status] ?? FALLBACK_COLOR}">${CHECKED.has(status) ? CHECK_SVG : ''}</span>`,
+    html: `<span style="display:block;width:18px;height:18px;border-radius:9999px;border:3px solid white;${HALO}background:${STATUS_COLORS[status] ?? FALLBACK_COLOR}">${confirmed ? CHECK_SVG : ''}</span>`,
     iconSize: [18, 18],
     iconAnchor: [9, 9],
   });
-const flag = (validated: boolean) =>
+/** Proposed final coordinates: a hollow disc with a dashed rim in the status color. */
+const proposed = (status: string) =>
   L.divIcon({
     className: '',
-    html: flagSvg(FLAG_COLORS[validated ? 'validated' : 'pending']),
-    iconSize: [16, 20],
-    iconAnchor: [2, 19],
+    html: `<span style="display:block;width:18px;height:18px;border-radius:9999px;border:3px dashed ${STATUS_COLORS[status] ?? FALLBACK_COLOR};background:rgba(255,255,255,.85);box-shadow:0 0 0 1.5px rgba(0,0,0,.45)"></span>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
   });
 
-/** Draws one marker per placed puzzle, plus its final coordinates and the line to them. */
+/**
+ * One marker per placed puzzle:
+ * - no final coordinates: status disc at the published position;
+ * - confirmed final coordinates: a single status disc with a check at the final
+ *   position (the published one is in the popup);
+ * - pending proposal: status disc at the published position, dashed hollow disc at
+ *   the proposed one, and a dashed line between them.
+ */
 function draw() {
   if (!map || !layer || !clusters) return;
   layer.clearLayers();
@@ -195,39 +205,53 @@ function draw() {
 
   for (const p of placed.value) {
     const published: L.LatLngExpression = [p.lat!, p.lon!];
+    const final = p.final;
+    const hasFinal =
+      final &&
+      final.status !== 'none' &&
+      final.lat != null &&
+      final.lon != null;
+    const finalPos: L.LatLngExpression | null = hasFinal
+      ? [final.lat!, final.lon!]
+      : null;
+    const options = { title: p.title, puzzleStatus: p.status };
+
+    if (finalPos && final!.status === 'validated') {
+      points.push(finalPos);
+      L.marker(finalPos, {
+        ...options,
+        icon: dot(p.status, true),
+        title: `${p.title} (${t('map.finalConfirmed')})`,
+      } as StatusMarkerOptions)
+        .bindPopup(popup(p, true))
+        .addTo(clusters);
+      continue;
+    }
+
     points.push(published);
     const marker = L.marker(published, {
+      ...options,
       icon: dot(p.status),
-      title: p.title,
-      puzzleStatus: p.status,
     } as StatusMarkerOptions)
       .bindPopup(popup(p))
       .addTo(clusters);
 
-    const final = p.final;
-    if (
-      final &&
-      final.status !== 'none' &&
-      final.lat != null &&
-      final.lon != null
-    ) {
-      const finalPos: L.LatLngExpression = [final.lat, final.lon];
+    if (finalPos) {
       points.push(finalPos);
-      const validated = final.status === 'validated';
-      const line = L.polyline([published, finalPos], {
-        color: FLAG_COLORS[validated ? 'validated' : 'pending'],
-        weight: 3,
-        opacity: 0.9,
-        dashArray: validated ? undefined : '4 6',
-      });
-      const finalMarker = L.marker(finalPos, {
-        icon: flag(validated),
-        title: `${p.title} (${t(validated ? 'map.finalValidated' : 'map.finalPending')})`,
-        puzzleStatus: p.status,
+      const proposal = L.marker(finalPos, {
+        ...options,
+        icon: proposed(p.status),
+        title: `${p.title} (${t('map.finalProposed')})`,
       } as StatusMarkerOptions)
         .bindPopup(popup(p))
         .addTo(clusters);
-      links.push({ line, ends: [marker, finalMarker] });
+      const line = L.polyline([published, finalPos], {
+        color: PENDING_LINE_COLOR,
+        weight: 2,
+        opacity: 0.9,
+        dashArray: '4 6',
+      });
+      links.push({ line, ends: [marker, proposal] });
     }
   }
 
