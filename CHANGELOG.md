@@ -157,6 +157,10 @@ Generated automatically from Conventional Commits history.
 - **changelog:** Update CHANGELOG.md (#184)
 - **deps:** Bump the minor-and-patch group across 1 directory with 13 updates
 - **changelog:** Update CHANGELOG.md (#186)
+- **deps-dev:** Bump lint-staged
+- **deps:** Bump fastify-plugin from 5.1.0 to 6.0.1
+- **deps:** Bump fastify-type-provider-zod from 6.1.0 to 7.0.0
+- **deps:** Bump @fastify/swagger-ui from 5.2.5 to 6.1.5
 
 ### Documentation
 
