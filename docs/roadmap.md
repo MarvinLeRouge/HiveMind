@@ -93,4 +93,4 @@
 - [x] FEAT-008 - Map view of a collection (published and final positions)
 - [x] FEAT-009 - Map marker contrast: larger markers with a white ring and dark halo, fixed status colors in both themes, final flag readable in dark mode, tiles dimmed in dark mode
 - [x] FEAT-010 - Map colors: solved and verified puzzles in a color distinct from unsolved ones (red/orange unsolved, greens solved, check on verified, final flag green when validated, grey when pending)
-- [ ] FEAT-011 - Cluster nearby map markers (leaflet.markercluster 1.x, Dependabot major ignore)
+- [x] FEAT-011 - Cluster nearby map markers (leaflet.markercluster 1.x, Dependabot major ignore): count bubbles, green when every puzzle inside is solved; final lines drawn only when both ends are outside a bubble

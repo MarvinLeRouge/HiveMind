@@ -243,6 +243,7 @@ Generated automatically from Conventional Commits history.
 - **web:** Map view of a collection with published and final positions (FEAT-008)
 - **web:** Higher-contrast map markers in both themes (FEAT-009)
 - **web:** Map colors tell solved puzzles from unsolved ones (FEAT-010)
+- **web:** Cluster nearby map markers (FEAT-011)
 
 ### Refactoring
 
