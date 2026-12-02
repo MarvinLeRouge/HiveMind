@@ -162,6 +162,7 @@ Generated automatically from Conventional Commits history.
 - **deps:** Bump fastify-type-provider-zod from 6.1.0 to 7.0.0
 - **deps:** Bump @fastify/swagger-ui from 5.2.5 to 6.1.5
 - **changelog:** Update CHANGELOG.md
+- Retrigger CI after the GitHub Actions outage
 
 ### Documentation
 
@@ -275,5 +276,6 @@ Generated automatically from Conventional Commits history.
 - **web:** Cover moveUp and moveDown keyboard reorder in PuzzlesPage and CollectionDetailPage
 - **coverage:** Close per-file coverage gaps in api and web
 - **api:** Make the valid-env test independent of the shell environment
+- **api:** Pick the Geocaching system template explicitly in integration tests
 
 

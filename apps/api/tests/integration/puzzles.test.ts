@@ -38,7 +38,9 @@ beforeAll(async () => {
   });
 
   const sysTemplate = await prisma.template.findFirst({
-    where: { isSystem: true },
+    // A fixed template: an unordered lookup returned Generic or Geocaching depending
+    // on row order, and imports depend on the template field modes
+    where: { id: 'system-template-geocaching' },
   });
   systemTemplateId = sysTemplate!.id;
 });
