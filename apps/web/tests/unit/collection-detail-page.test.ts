@@ -60,6 +60,10 @@ function makeRouter() {
         component: { template: '<div/>' },
       },
       {
+        path: '/collections/:id/import',
+        component: { template: '<div/>' },
+      },
+      {
         path: '/collections/:id/puzzles/:pid',
         component: { template: '<div/>' },
       },
@@ -697,6 +701,20 @@ describe('CollectionDetailPage owner actions', () => {
     expect(mapButton.attributes('aria-pressed')).toBe('true');
     expect(wrapper.find('ul[aria-label="Puzzle list"]').exists()).toBe(false);
     wrapper.unmount();
+  });
+
+  it('shows the import link to the owner only', async () => {
+    const { wrapper, collectionStore } = await mountAsOwner();
+    const importLink = () =>
+      wrapper.findAll('a').find((a) => a.text() === 'Import');
+
+    expect(importLink()!.attributes('href')).toBe(
+      '/collections/test-collection/import',
+    );
+
+    collectionStore.members = [{ ...mockMember, role: 'member' } as never];
+    await flushPromises();
+    expect(importLink()).toBeUndefined();
   });
 
   it('hides the location filters when no puzzle has an address', async () => {

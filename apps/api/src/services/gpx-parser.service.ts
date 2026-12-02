@@ -25,6 +25,8 @@ export interface ParsedGpx {
   caches: ParsedCache[];
   /** `<wpt>` elements that are not geocaches (stages, parking, notes, original coordinates). */
   skippedWaypoints: number;
+  /** Names of Adventure Labs: listed as geocaches, but not puzzles, so never imported. */
+  adventureLabs?: string[];
 }
 
 type RawWaypoint = {
@@ -35,6 +37,7 @@ type RawWaypoint = {
   type?: string;
   cache?: {
     name?: string;
+    type?: string;
     difficulty?: string;
     terrain?: string;
     encoded_hints?: string;
@@ -61,13 +64,19 @@ function position(lat: unknown, lon: unknown): LatLon | null {
     : null;
 }
 
+/** Adventure Labs ("Lab Cache") are app-based stages, not puzzles to solve. */
+const isAdventureLab = (wpt: RawWaypoint): boolean =>
+  text(wpt.type).endsWith('|Lab Cache') ||
+  (typeof wpt.cache === 'object' && text(wpt.cache.type) === 'Lab Cache');
+
 const isOriginal = (wpt: RawWaypoint): boolean =>
   text(wpt.sym) === 'Original Coordinates' ||
   text(wpt.type).endsWith('|Original Coordinates');
 
 /**
  * Parses a GPX export from geocaching.com (pocket query or cache download), c:geo
- * or GSAK. Only `<wpt>` elements holding a `groundspeak:cache` become caches; the
+ * or GSAK. Only `<wpt>` elements holding a `groundspeak:cache` become caches, except
+ * Adventure Labs, which are listed apart since they are not puzzles; the
  * published position comes from `gsak:LatBeforeCorrect`/`LonBeforeCorrect`, else
  * from an "Original Coordinates" child waypoint, else from `<wpt>` itself, and the
  * `<wpt>` position is then the corrected one when it differs.
@@ -113,10 +122,16 @@ export class GpxParserService {
       if (isOriginal(wpt) && parent && pos) originals.set(parent, pos);
     }
 
-    const caches = wpts
-      .filter((wpt) => wpt.cache !== undefined)
+    const listed = wpts.filter((wpt) => wpt.cache !== undefined);
+    const labs = listed.filter(isAdventureLab);
+    const caches = listed
+      .filter((wpt) => !isAdventureLab(wpt))
       .map((wpt) => this.toCache(wpt, originals));
-    return { caches, skippedWaypoints: wpts.length - caches.length };
+    return {
+      caches,
+      skippedWaypoints: wpts.length - listed.length,
+      adventureLabs: labs.map((wpt) => this.toCache(wpt, originals).title),
+    };
   }
 
   private toCache(

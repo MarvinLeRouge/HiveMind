@@ -253,6 +253,7 @@ Generated automatically from Conventional Commits history.
 - **web:** Cluster nearby map markers (FEAT-011)
 - **web:** One marker per position kind on the map (FEAT-012)
 - **api:** Analyze a GPX import before applying it (FEAT-013)
+- **web:** GPX import screen with analysis before import (FEAT-014)
 
 ### Refactoring
 

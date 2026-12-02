@@ -97,5 +97,5 @@
 - [x] FEAT-011 - Regrouper les marqueurs proches sur la carte (leaflet.markercluster 1.x, versions majeures ignorées par Dependabot) : bulles avec le nombre, vertes quand tous les puzzles regroupés sont résolus ; lignes finales tracées seulement quand leurs deux extrémités sont hors des bulles
 - [x] FEAT-012 - Marqueurs de carte selon le type de position : rond de statut à la position publiée ; coordonnées finales confirmées en un seul rond coché à la position finale (position publiée dans la bulle) ; proposition en attente en rond creux à bord pointillé, relié à la position publiée par un trait pointillé. La coche signifie désormais coordonnées finales confirmées ; vérifié garde son vert foncé
 - [x] FEAT-013 - Analyse de l'import GPX : mode à blanc renvoyant un rapport par puzzle (nouveau, mis à jour avec ses changements, inchangé, problème avec sa raison), doublons détectés dans le fichier
-- [ ] FEAT-014 - Écran d'import GPX sur la page de la collection (propriétaire) : dépôt du fichier, rapport d'analyse, confirmation
+- [x] FEAT-014 - Écran d'import GPX sur la page de la collection (propriétaire) : dépôt du fichier, rapport d'analyse, confirmation
 - [ ] FEAT-015 - Import CSV : écran de correspondance des colonnes et mise à jour des puzzles existants au lieu de doublons (priorité basse)

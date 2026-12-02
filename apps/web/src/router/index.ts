@@ -47,6 +47,11 @@ const router = createRouter({
       meta: { requiresAuth: true, titleKey: 'collection.settings' },
     },
     {
+      path: '/collections/:id/import',
+      component: () => import('@/pages/CollectionImportPage.vue'),
+      meta: { requiresAuth: true, titleKey: 'import.title' },
+    },
+    {
       path: '/collections/:id/puzzles',
       redirect: (to) => `/collections/${to.params.id}`,
     },

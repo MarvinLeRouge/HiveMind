@@ -90,6 +90,13 @@
 
               <RouterLink
                 v-if="isOwner"
+                :to="`/collections/${current.slug}/import`"
+                class="text-sm text-muted-foreground hover:text-foreground"
+              >
+                {{ t('import.link') }}
+              </RouterLink>
+              <RouterLink
+                v-if="isOwner"
                 :to="`/collections/${current.slug}/settings`"
                 class="text-sm text-muted-foreground hover:text-foreground"
               >

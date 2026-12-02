@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { apiFetch } from '@/lib/api-fetch';
 import { useAuthStore } from '@/stores/auth';
 import type { Puzzle } from '@/types/puzzle';
+import type { GpxImportReport } from '@/types/import';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -93,6 +94,30 @@ export const usePuzzleStore = defineStore('puzzle', {
       this.current = updated;
       const idx = this.puzzles.findIndex((p) => p.id === puzzleId);
       if (idx !== -1) this.puzzles[idx] = updated;
+    },
+
+    /**
+     * Sends a GPX file to the import route. With `dryRun`, the API only reports what
+     * the import would do; otherwise it imports and the puzzle list is reloaded.
+     */
+    async importGpx(
+      collectionId: string,
+      file: File,
+      { dryRun = false }: { dryRun?: boolean } = {},
+    ): Promise<GpxImportReport> {
+      const body = new FormData();
+      // Browsers often send .gpx files as application/octet-stream, refused by the API
+      body.append(
+        'file',
+        new Blob([file], { type: 'application/gpx+xml' }),
+        file.name,
+      );
+      const report = await apiFetch<GpxImportReport>(
+        `${BASE_URL}/collections/${collectionId}/import/gpx${dryRun ? '?dryRun=true' : ''}`,
+        { method: 'POST', body },
+      );
+      if (!dryRun) await this.fetchAll(collectionId);
+      return report;
     },
 
     /** Deletes a puzzle. */
