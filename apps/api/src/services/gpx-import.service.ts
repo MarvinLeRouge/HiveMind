@@ -7,8 +7,7 @@ import type {
   UpdatePuzzleData,
 } from '../repositories/puzzle.repository.js';
 import type { ParsedCache, ParsedGpx } from './gpx-parser.service.js';
-import { assertImportPositions } from './puzzle.service.js';
-import { applyImportFieldModes } from '../lib/field-modes.js';
+import { inspectImportFieldModes } from '../lib/field-modes.js';
 import { distanceMeters, type LatLon } from '../lib/coords.js';
 import { geoQueueFields } from '../lib/geo-queue.js';
 
@@ -18,10 +17,45 @@ export interface ImportResult {
   ignoredFields: string[];
 }
 
-/** Detailed outcome of a GPX import. */
+/** What the import does with one geocache of the file. */
+export type ImportAction = 'create' | 'update' | 'unchanged' | 'skip';
+
+/** Problem found on one geocache; a blocking one refuses the whole import. */
+export interface ImportProblem {
+  code:
+    | 'DUPLICATE_IN_FILE'
+    | 'POSITION_MOVED'
+    | 'FINALS_KEPT'
+    | 'MISSING_REQUIRED'
+    | 'GC_WITHOUT_POSITION';
+  blocking: boolean;
+  message: string;
+}
+
+/** A field an update changes, with its stored and imported values. */
+export interface ImportFieldChange {
+  field: 'title' | 'difficulty' | 'terrain' | 'hint' | 'position';
+  from: string | number | null;
+  to: string | number | null;
+}
+
+/** Report line for one geocache of the file. */
+export interface ImportItem {
+  title: string;
+  gcCode: string | null;
+  action: ImportAction;
+  changes: ImportFieldChange[];
+  /** Corrected position: stored as validated finals, or left out because finals already exist. */
+  final: 'set' | 'kept' | null;
+  problems: ImportProblem[];
+}
+
+/** Detailed outcome of a GPX import or of its analysis. */
 export interface GpxImportReport extends ImportResult {
   /** Existing puzzles refreshed (matched by GC code, or by title without one). */
   updated: number;
+  /** Existing puzzles the file does not change. */
+  unchanged: number;
   /** Waypoints of the file that are not geocaches. */
   skippedWaypoints: number;
   /** Corrected positions stored as validated final coordinates. */
@@ -30,6 +64,9 @@ export interface GpxImportReport extends ImportResult {
   finalsSkipped: string[];
   /** Puzzles whose position moved beyond the threshold in a file that cannot tell published from corrected positions. */
   positionsNotApplied: string[];
+  /** True when a problem refuses the import; nothing is written then. */
+  blocking: boolean;
+  items: ImportItem[];
 }
 
 /**
@@ -39,39 +76,62 @@ export interface GpxImportReport extends ImportResult {
 export const POSITION_CHANGE_THRESHOLD_M = 50;
 
 /**
- * Imports the geocaches of a GPX file into a collection.
+ * Imports the geocaches of a GPX file into a collection, or only analyzes them.
  *
  * - A puzzle with the same GC code (or the same title, for a cache without one)
  *   is updated: title, published position, ratings and hint. Its status, notes,
- *   attempts and final coordinates are never touched.
+ *   attempts and final coordinates are never touched; nothing is written when the
+ *   file brings no change.
  * - A corrected position (c:geo, GSAK) becomes validated final coordinates, since
  *   only the owner imports, unless final coordinates are already pending or set.
- * - Template field modes apply: disabled fields are dropped and reported, missing
- *   required ones refuse the import.
+ * - A GC code repeated in the file is imported once; the repeats are skipped.
+ * - Template field modes apply: disabled fields are dropped and reported. A
+ *   missing required field, or a GC code without a position, blocks the import.
  *
- * All writes happen in one transaction.
+ * The analysis and the import share the same plan, so the report of a dry run is
+ * what the import writes; all writes happen in one transaction.
  */
 export class GpxImportService {
   constructor(private readonly repo: PuzzleRepository) {}
 
   /**
-   * Imports the parsed file. Throws 404 if the collection does not exist and 400
-   * when the template modes or the GC code position rule refuse it.
+   * Imports the parsed file, or with `dryRun` only reports what it would do.
+   * Throws 404 if the collection does not exist, and 400 when a blocking problem
+   * refuses a real import (the dry run reports it instead).
    */
   async import(
     collectionId: string,
     parsed: ParsedGpx,
+    { dryRun = false }: { dryRun?: boolean } = {},
   ): Promise<GpxImportReport> {
+    const { report, writes } = await this.plan(collectionId, parsed);
+    if (dryRun) return report;
+    if (report.blocking) throw blockingError(report);
+    if (writes.create.length || writes.update.length || writes.finals.length) {
+      await this.repo.applyImport(writes);
+    }
+    return report;
+  }
+
+  /** Computes the report and the writes of an import, without writing anything. */
+  private async plan(
+    collectionId: string,
+    parsed: ParsedGpx,
+  ): Promise<{ report: GpxImportReport; writes: ImportWrites }> {
     const report: GpxImportReport = {
       created: 0,
       updated: 0,
+      unchanged: 0,
       skippedWaypoints: parsed.skippedWaypoints,
       ignoredFields: [],
       finalsSet: 0,
       finalsSkipped: [],
       positionsNotApplied: [],
+      blocking: false,
+      items: [],
     };
-    if (parsed.caches.length === 0) return report;
+    const writes: ImportWrites = { create: [], update: [], finals: [] };
+    if (parsed.caches.length === 0) return { report, writes };
 
     const modes = await this.repo.findTemplateModes(collectionId);
     if (!modes) {
@@ -79,17 +139,12 @@ export class GpxImportService {
         statusCode: 404,
       });
     }
-    const { rows, ignoredFields } = applyImportFieldModes(modes, parsed.caches);
+    const { rows, ignoredFields, missing } = inspectImportFieldModes(
+      modes,
+      parsed.caches,
+    );
     report.ignoredFields = ignoredFields;
     const coordsEnabled = modes.coordsMode !== 'disabled';
-
-    assertImportPositions(
-      rows.map((r) => ({
-        label: r.title,
-        gcCode: r.gcCode,
-        hasPosition: r.lat !== undefined,
-      })),
-    );
 
     const existing = await this.repo.findAllByCollection(collectionId);
     const byGcCode = new Map(
@@ -98,17 +153,57 @@ export class GpxImportService {
     const byTitle = new Map(
       existing.filter((p) => !p.gcCode).map((p) => [p.title, p]),
     );
-
-    const writes: ImportWrites = { create: [], update: [], finals: [] };
+    const seenGcCodes = new Set<string>();
     let sortOrder = await this.repo.findNextSortOrder(collectionId);
 
-    for (const row of rows) {
+    rows.forEach((row, i) => {
+      const item: ImportItem = {
+        title: row.title,
+        gcCode: row.gcCode ?? null,
+        action: 'skip',
+        changes: [],
+        final: null,
+        problems: [],
+      };
+      report.items.push(item);
+
+      if (row.gcCode && seenGcCodes.has(row.gcCode)) {
+        item.problems.push({
+          code: 'DUPLICATE_IN_FILE',
+          blocking: false,
+          message: `${row.gcCode} appears more than once in the file: only the first one is imported`,
+        });
+        return;
+      }
+      if (row.gcCode) seenGcCodes.add(row.gcCode);
+
+      const lacking = missing[i]!;
+      if (lacking.length) {
+        item.problems.push({
+          code: 'MISSING_REQUIRED',
+          blocking: true,
+          message: `Missing fields required by the template: ${lacking.join(', ')}`,
+        });
+      }
+      if (row.gcCode && row.lat === undefined) {
+        item.problems.push({
+          code: 'GC_WITHOUT_POSITION',
+          blocking: true,
+          message: 'Coordinates are required when a GC code is set',
+        });
+      }
+      if (item.problems.some((p) => p.blocking)) {
+        report.blocking = true;
+        return;
+      }
+
       const match = row.gcCode
         ? byGcCode.get(row.gcCode)
         : byTitle.get(row.title);
       const corrected = coordsEnabled ? row.corrected : undefined;
 
       if (!match) {
+        item.action = 'create';
         writes.create.push({
           ...newPuzzle(collectionId, sortOrder++, row),
           ...(corrected && {
@@ -118,41 +213,105 @@ export class GpxImportService {
             finalValidatedAt: new Date(),
           }),
         });
-        if (corrected) report.finalsSet++;
-        continue;
+        if (corrected) {
+          item.final = 'set';
+          report.finalsSet++;
+        }
+        report.created++;
+        return;
       }
 
-      writes.update.push({
-        id: match.id,
-        data: refresh(match, row, report),
-      });
-      if (!corrected) continue;
-      if (match.finalStatus === 'none') {
+      const { data, changes } = refresh(match, row, item, report);
+      item.changes = changes;
+      if (corrected && match.finalStatus === 'none') {
         writes.finals.push({ id: match.id, data: validatedFinal(corrected) });
+        item.final = 'set';
         report.finalsSet++;
-      } else {
+      } else if (corrected) {
+        item.final = 'kept';
+        item.problems.push({
+          code: 'FINALS_KEPT',
+          blocking: false,
+          message:
+            'Final coordinates are already pending or confirmed: the corrected position of the file is not applied',
+        });
         report.finalsSkipped.push(row.title);
       }
-    }
 
-    await this.repo.applyImport(writes);
-    report.created = writes.create.length;
-    report.updated = writes.update.length;
-    return report;
+      if (changes.length) {
+        writes.update.push({ id: match.id, data });
+        item.action = 'update';
+        report.updated++;
+      } else if (item.final === 'set') {
+        item.action = 'update';
+        report.updated++;
+      } else {
+        item.action = 'unchanged';
+        report.unchanged++;
+      }
+    });
+
+    return { report, writes };
   }
 }
 
-/** Fields refreshed on an existing puzzle; a doubtful position move is reported, not applied. */
+/** One 400 error listing the blocking problems, grouped by kind. */
+function blockingError(report: GpxImportReport): Error {
+  const listed = (code: ImportProblem['code']) =>
+    report.items
+      .filter((item) => item.problems.some((p) => p.code === code))
+      .map((item) => item.title);
+  const parts = [
+    ['Missing fields required by the template', listed('MISSING_REQUIRED')],
+    [
+      'Coordinates are required when a GC code is set',
+      listed('GC_WITHOUT_POSITION'),
+    ],
+  ] as const;
+  const message = parts
+    .filter(([, titles]) => titles.length)
+    .map(([label, titles]) => {
+      const shown = titles.slice(0, 10).join(', ');
+      const more = titles.length > 10 ? ` and ${titles.length - 10} more` : '';
+      return `${label}: ${shown}${more}`;
+    })
+    .join('; ');
+  return Object.assign(new Error(message), { statusCode: 400 });
+}
+
+const positionText = (lat: number | null, lon: number | null) =>
+  lat == null || lon == null ? null : `${lat}, ${lon}`;
+
+/**
+ * Fields refreshed on an existing puzzle, with the list of actual changes; a
+ * doubtful position move is reported, not applied.
+ */
 function refresh(
   match: PuzzleRow,
   row: ParsedCache,
+  item: ImportItem,
   report: GpxImportReport,
-): UpdatePuzzleData {
-  const data: UpdatePuzzleData = { title: row.title };
-  if (row.difficulty !== undefined) data.difficulty = row.difficulty;
-  if (row.terrain !== undefined) data.terrain = row.terrain;
-  if (row.hint !== undefined) data.hint = row.hint;
-  if (row.lat === undefined || row.lon === undefined) return data;
+): { data: UpdatePuzzleData; changes: ImportFieldChange[] } {
+  const data: UpdatePuzzleData = {};
+  const changes: ImportFieldChange[] = [];
+  const set = (
+    field: 'title' | 'difficulty' | 'terrain' | 'hint',
+    value: string | number | undefined,
+  ) => {
+    const stored = match[field];
+    if (value === undefined || value === stored) return;
+    (data as Record<string, unknown>)[field] = value;
+    changes.push({ field, from: stored ?? null, to: value });
+  };
+  set('title', row.title);
+  set('difficulty', row.difficulty);
+  set('terrain', row.terrain);
+  set('hint', row.hint);
+
+  if (row.lat === undefined || row.lon === undefined) {
+    return { data, changes };
+  }
+  if (row.lat === match.lat && row.lon === match.lon) return { data, changes };
 
   const doubtful =
     !row.publishedKnown &&
@@ -164,14 +323,20 @@ function refresh(
     ) > POSITION_CHANGE_THRESHOLD_M;
   if (doubtful) {
     report.positionsNotApplied.push(row.title);
-  } else {
-    data.lat = row.lat;
-    data.lon = row.lon;
-    if (row.lat !== match.lat || row.lon !== match.lon) {
-      Object.assign(data, geoQueueFields(true));
-    }
+    item.problems.push({
+      code: 'POSITION_MOVED',
+      blocking: false,
+      message: `The position moved by more than ${POSITION_CHANGE_THRESHOLD_M} m in a file that does not tell published from corrected positions: it is not applied`,
+    });
+    return { data, changes };
   }
-  return data;
+  Object.assign(data, { lat: row.lat, lon: row.lon }, geoQueueFields(true));
+  changes.push({
+    field: 'position',
+    from: positionText(match.lat, match.lon),
+    to: positionText(row.lat, row.lon),
+  });
+  return { data, changes };
 }
 
 function newPuzzle(

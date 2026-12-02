@@ -35,7 +35,9 @@ beforeAll(async () => {
   });
 
   const sysTemplate = await prisma.template.findFirst({
-    where: { isSystem: true },
+    // A fixed template: an unordered lookup returned Generic or Geocaching depending
+    // on row order, and imports depend on the template field modes
+    where: { id: 'system-template-geocaching' },
   });
   systemTemplateId = sysTemplate!.id;
 });
@@ -223,11 +225,26 @@ describe('POST /collections/:id/import/gpx', () => {
       data: { status: 'in_progress', title: 'Renamed locally' },
     });
     const second = await upload();
+    // Only the puzzle renamed locally changes; the other two are left untouched
     expect(second.json()).toMatchObject({
       created: 0,
-      updated: 3,
+      updated: 1,
+      unchanged: 2,
       finalsSet: 0,
       finalsSkipped: ['Corrected mystery', 'Corrected, original waypoint only'],
+      blocking: false,
+    });
+    expect(
+      second
+        .json()
+        .items.find((i: { title: string }) => i.title === 'Corrected mystery'),
+    ).toMatchObject({
+      action: 'update',
+      changes: [
+        { field: 'title', from: 'Renamed locally', to: 'Corrected mystery' },
+      ],
+      final: 'kept',
+      problems: [{ code: 'FINALS_KEPT', blocking: false }],
     });
     const refreshed = await prisma.puzzle.findUnique({
       where: { id: corrected!.id },
@@ -270,6 +287,97 @@ describe('POST /collections/:id/import/gpx', () => {
     expect(puzzles[0].title).toBe('Existing Puzzle');
     expect(puzzles[0].sortOrder).toBe(0);
     expect(puzzles[1].sortOrder).toBe(1);
+  });
+
+  it('analyzes without writing with dryRun=true, then imports exactly what was reported', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/collections',
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { name: 'Dry run', templateId: 'system-template-geocaching' },
+    });
+    const collectionId = res.json().id as string;
+    const boundary = 'testboundary';
+    const upload = (query = '') =>
+      app.inject({
+        method: 'POST',
+        url: `/collections/${collectionId}/import/gpx${query}`,
+        headers: {
+          authorization: `Bearer ${userToken}`,
+          'content-type': `multipart/form-data; boundary=${boundary}`,
+        },
+        payload: makeMultipartBody(CGEO_GPX, boundary),
+      });
+
+    const analysis = await upload('?dryRun=true');
+    expect(analysis.statusCode).toBe(200);
+    expect(analysis.json()).toMatchObject({
+      created: 3,
+      finalsSet: 2,
+      blocking: false,
+    });
+    expect(
+      analysis.json().items.map((i: { action: string }) => i.action),
+    ).toEqual(['create', 'create', 'create']);
+    expect(await prisma.puzzle.count({ where: { collectionId } })).toBe(0);
+
+    const imported = await upload();
+    expect(imported.statusCode).toBe(201);
+    expect(imported.json().items).toEqual(analysis.json().items);
+    expect(await prisma.puzzle.count({ where: { collectionId } })).toBe(3);
+  });
+
+  it('reports blocking problems on a dry run and refuses the import with 400', async () => {
+    const template = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: {
+        name: 'Hint required',
+        gcCodeMode: 'optional',
+        hintMode: 'required',
+      },
+    });
+    const collection = await app.inject({
+      method: 'POST',
+      url: '/collections',
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { name: 'Hint required', templateId: template.json().id },
+    });
+    const collectionId = collection.json().id as string;
+    const boundary = 'testboundary';
+    const upload = (query = '') =>
+      app.inject({
+        method: 'POST',
+        url: `/collections/${collectionId}/import/gpx${query}`,
+        headers: {
+          authorization: `Bearer ${userToken}`,
+          'content-type': `multipart/form-data; boundary=${boundary}`,
+        },
+        payload: makeMultipartBody(CGEO_GPX, boundary),
+      });
+
+    const analysis = await upload('?dryRun=true');
+    expect(analysis.statusCode).toBe(200);
+    expect(analysis.json().blocking).toBe(true);
+    const blocked = analysis
+      .json()
+      .items.filter((i: { action: string }) => i.action === 'skip');
+    expect(blocked.map((i: { title: string }) => i.title)).toEqual([
+      'Corrected, original waypoint only',
+      '007 Adventure lab',
+    ]);
+    expect(blocked[0].problems[0]).toMatchObject({
+      code: 'MISSING_REQUIRED',
+      blocking: true,
+    });
+
+    const refused = await upload();
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json().message).toMatch(
+      /Missing fields required by the template/,
+    );
+    expect(await prisma.puzzle.count({ where: { collectionId } })).toBe(0);
   });
 
   it('returns 400 for invalid XML content', async () => {

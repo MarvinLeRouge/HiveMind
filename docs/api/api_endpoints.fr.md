@@ -98,6 +98,6 @@ Les routes marquees `oui` necessitent un header `Authorization: Bearer <token>` 
 
 | Methode | Route | Auth | Description |
 |---------|-------|------|-------------|
-| POST | /collections/:id/import/gpx | oui owner | Importer ou mettre à jour des géocaches depuis un export GPX (geocaching.com, c:geo, GSAK) : rapprochement par code GC, positions corrigées en coordonnées finales validées, rapport d'import |
+| POST | /collections/:id/import/gpx | oui owner | Importer ou mettre à jour des géocaches depuis un export GPX (geocaching.com, c:geo, GSAK) : rapprochement par code GC, positions corrigées en coordonnées finales validées, rapport par puzzle ; `?dryRun=true` analyse sans rien écrire |
 | POST | /collections/:id/import/csv/preview | oui owner | Previsualiser les colonnes CSV |
 | POST | /collections/:id/import/csv | oui owner | Importer un CSV avec mapping |

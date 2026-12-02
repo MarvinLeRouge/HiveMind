@@ -29,6 +29,47 @@ const gpxImportReportSchema = importResultSchema.extend({
   // Puzzles whose position moved too far in a file that cannot tell published
   // from corrected positions (geocaching.com), not applied
   positionsNotApplied: z.array(z.string()),
+  // Existing puzzles the file does not change (nothing written for them)
+  unchanged: z.number(),
+  // True when a problem refuses the import: a dry run reports it, an import answers 400
+  blocking: z.boolean(),
+  // One line per geocache of the file, in file order
+  items: z.array(
+    z.object({
+      title: z.string(),
+      gcCode: z.string().nullable(),
+      action: z.enum(['create', 'update', 'unchanged', 'skip']),
+      changes: z.array(
+        z.object({
+          field: z.enum(['title', 'difficulty', 'terrain', 'hint', 'position']),
+          from: z.union([z.string(), z.number()]).nullable(),
+          to: z.union([z.string(), z.number()]).nullable(),
+        }),
+      ),
+      final: z.enum(['set', 'kept']).nullable(),
+      problems: z.array(
+        z.object({
+          code: z.enum([
+            'DUPLICATE_IN_FILE',
+            'POSITION_MOVED',
+            'FINALS_KEPT',
+            'MISSING_REQUIRED',
+            'GC_WITHOUT_POSITION',
+          ]),
+          blocking: z.boolean(),
+          message: z.string(),
+        }),
+      ),
+    }),
+  ),
+});
+
+const gpxImportQuerySchema = z.object({
+  // Analyze only: the report of what the import would do, nothing written
+  dryRun: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
 });
 
 const csvPreviewSchema = z.object({
@@ -57,10 +98,12 @@ export default async function importRoutes(
     schema: {
       tags: ['import'],
       summary:
-        'Import or refresh geocaches from a GPX export: geocaching.com, c:geo or GSAK (owner only)',
+        'Import or refresh geocaches from a GPX export: geocaching.com, c:geo or GSAK (owner only); with dryRun=true, only report what the import would do',
       security: [{ bearerAuth: [] }],
       params: collectionIdParamSchema,
+      querystring: gpxImportQuerySchema,
       response: {
+        200: gpxImportReportSchema,
         201: gpxImportReportSchema,
         400: errorSchema,
         403: errorSchema,
@@ -96,12 +139,14 @@ export default async function importRoutes(
       const xml = buffer.toString('utf-8');
 
       const parsed = parser.parse(xml);
+      const { dryRun } = request.query;
       const result = await gpxImportService.import(
         request.resolvedCollectionId!,
         parsed,
+        { dryRun },
       );
 
-      return reply.status(201).send(result);
+      return reply.status(dryRun ? 200 : 201).send(result);
     },
   });
 
