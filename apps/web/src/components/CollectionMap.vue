@@ -56,7 +56,9 @@ import { onMounted, onUnmounted, ref, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import L from 'leaflet';
+import 'leaflet.markercluster';
 import 'leaflet/dist/leaflet.css';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type { Puzzle } from '@/types/puzzle';
 
 const props = defineProps<{
@@ -94,6 +96,48 @@ const flagSvg = (fill: string) =>
 
 let map: L.Map | null = null;
 let layer: L.LayerGroup | null = null;
+/** Markers of published and final positions, grouped when they get close. */
+let clusters: L.MarkerClusterGroup | null = null;
+
+/** A line from a published position to its final coordinates, with both markers. */
+type FinalLink = { line: L.Polyline; ends: [L.Marker, L.Marker] };
+let links: FinalLink[] = [];
+
+const SOLVED = new Set(['solved', 'verified']);
+/** Marker options carrying the puzzle status, read back by the cluster bubble. */
+type StatusMarkerOptions = L.MarkerOptions & { puzzleStatus: string };
+
+/**
+ * Cluster bubble: a disc with a white ring and the marker count, readable on the
+ * light tiles in both themes, sized by the count. Green when every puzzle inside
+ * is solved, dark otherwise, so the solved/unsolved reading survives clustering.
+ */
+const clusterIcon = (cluster: L.MarkerCluster) => {
+  const count = cluster.getChildCount();
+  const size = count < 10 ? 30 : count < 50 ? 36 : 42;
+  const allSolved = cluster
+    .getAllChildMarkers()
+    .every((m) => SOLVED.has((m.options as StatusMarkerOptions).puzzleStatus));
+  return L.divIcon({
+    className: '',
+    html: `<span style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;border:3px solid white;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 1px 4px rgba(0,0,0,.5);background:${allSolved ? STATUS_COLORS['verified'] : '#1f2937'};color:white;font:600 13px/1 system-ui,sans-serif">${count}</span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+};
+
+/**
+ * Shows a final coordinates line only when both of its markers are drawn on their
+ * own: a line ending inside a cluster bubble would point at nothing.
+ */
+function syncLinks() {
+  if (!layer || !clusters) return;
+  for (const { line, ends } of links) {
+    const visible = ends.every((m) => clusters!.getVisibleParent(m) === m);
+    if (visible) layer.addLayer(line);
+    else layer.removeLayer(line);
+  }
+}
 
 const placed = computed(() =>
   props.puzzles.filter((p) => p.lat != null && p.lon != null),
@@ -143,16 +187,22 @@ const flag = (validated: boolean) =>
 
 /** Draws one marker per placed puzzle, plus its final coordinates and the line to them. */
 function draw() {
-  if (!map || !layer) return;
+  if (!map || !layer || !clusters) return;
   layer.clearLayers();
+  clusters.clearLayers();
+  links = [];
   const points: L.LatLngExpression[] = [];
 
   for (const p of placed.value) {
     const published: L.LatLngExpression = [p.lat!, p.lon!];
     points.push(published);
-    L.marker(published, { icon: dot(p.status), title: p.title })
+    const marker = L.marker(published, {
+      icon: dot(p.status),
+      title: p.title,
+      puzzleStatus: p.status,
+    } as StatusMarkerOptions)
       .bindPopup(popup(p))
-      .addTo(layer);
+      .addTo(clusters);
 
     const final = p.final;
     if (
@@ -164,24 +214,27 @@ function draw() {
       const finalPos: L.LatLngExpression = [final.lat, final.lon];
       points.push(finalPos);
       const validated = final.status === 'validated';
-      L.polyline([published, finalPos], {
+      const line = L.polyline([published, finalPos], {
         color: FLAG_COLORS[validated ? 'validated' : 'pending'],
         weight: 3,
         opacity: 0.9,
         dashArray: validated ? undefined : '4 6',
-      }).addTo(layer);
-      L.marker(finalPos, {
+      });
+      const finalMarker = L.marker(finalPos, {
         icon: flag(validated),
         title: `${p.title} (${t(validated ? 'map.finalValidated' : 'map.finalPending')})`,
-      })
+        puzzleStatus: p.status,
+      } as StatusMarkerOptions)
         .bindPopup(popup(p))
-        .addTo(layer);
+        .addTo(clusters);
+      links.push({ line, ends: [marker, finalMarker] });
     }
   }
 
   if (points.length) {
     map.fitBounds(L.latLngBounds(points), { padding: [30, 30], maxZoom: 15 });
   }
+  syncLinks();
 }
 
 onMounted(() => {
@@ -193,6 +246,16 @@ onMounted(() => {
       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
   }).addTo(map);
   layer = L.layerGroup().addTo(map);
+  clusters = L.markerClusterGroup({
+    iconCreateFunction: clusterIcon,
+    maxClusterRadius: 40,
+    // Street level: show every marker, overlapping ones spread out on click
+    disableClusteringAtZoom: 17,
+    showCoverageOnHover: false,
+  }).addTo(map);
+  // Clusters split and merge after a zoom: refresh which lines can be drawn
+  clusters.on('animationend', syncLinks);
+  map.on('zoomend', syncLinks);
   draw();
 });
 
@@ -202,6 +265,8 @@ onUnmounted(() => {
   map?.remove();
   map = null;
   layer = null;
+  clusters = null;
+  links = [];
 });
 </script>
 

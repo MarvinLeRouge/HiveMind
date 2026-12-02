@@ -17,14 +17,53 @@ const calls = vi.hoisted(() => ({
   fitBounds: vi.fn(),
   remove: vi.fn(),
   clearLayers: vi.fn(),
+  clusterOptions: null as null | {
+    iconCreateFunction: (c: {
+      getChildCount: () => number;
+      getAllChildMarkers: () => { options: { puzzleStatus: string } }[];
+    }) => { html: string };
+    disableClusteringAtZoom: number;
+  },
+  clusterClear: vi.fn(),
+  // Markers currently hidden inside a cluster bubble (by title)
+  clustered: new Set<string>(),
+  shownLines: [] as unknown[],
 }));
 
 vi.mock('leaflet', () => {
   const chain = { addTo: () => chain };
   const L = {
-    map: () => ({ fitBounds: calls.fitBounds, remove: calls.remove }),
+    map: () => ({
+      fitBounds: calls.fitBounds,
+      remove: calls.remove,
+      on: () => undefined,
+    }),
     tileLayer: () => chain,
-    layerGroup: () => ({ addTo: () => ({ clearLayers: calls.clearLayers }) }),
+    layerGroup: () => ({
+      addTo: () => ({
+        clearLayers: () => {
+          calls.clearLayers();
+          calls.shownLines.length = 0;
+        },
+        addLayer: (line: unknown) => {
+          if (!calls.shownLines.includes(line)) calls.shownLines.push(line);
+        },
+        removeLayer: (line: unknown) => {
+          const i = calls.shownLines.indexOf(line);
+          if (i !== -1) calls.shownLines.splice(i, 1);
+        },
+      }),
+    }),
+    markerClusterGroup: (options: typeof calls.clusterOptions) => {
+      calls.clusterOptions = options;
+      const group = {
+        clearLayers: calls.clusterClear,
+        on: () => group,
+        getVisibleParent: (m: { title: string }) =>
+          calls.clustered.has(m.title) ? { cluster: true } : m,
+      };
+      return { addTo: () => group };
+    },
     divIcon: (o: unknown) => o,
     latLngBounds: (points: unknown) => points,
     marker: (
@@ -39,6 +78,7 @@ vi.mock('leaflet', () => {
       };
       calls.markers.push(entry);
       const m = {
+        title: options.title,
         bindPopup: (content: HTMLElement) => {
           entry.popup = content;
           return m;
@@ -48,13 +88,16 @@ vi.mock('leaflet', () => {
       return m;
     },
     polyline: (points: unknown, options: Record<string, unknown>) => {
-      calls.lines.push({ points, options });
-      return chain;
+      const line = { points, options };
+      calls.lines.push(line);
+      return line;
     },
   };
   return { default: L };
 });
 vi.mock('leaflet/dist/leaflet.css', () => ({}));
+vi.mock('leaflet.markercluster', () => ({}));
+vi.mock('leaflet.markercluster/dist/MarkerCluster.css', () => ({}));
 
 import CollectionMap from '../../src/components/CollectionMap.vue';
 
@@ -96,6 +139,7 @@ describe('CollectionMap', () => {
   beforeEach(() => {
     calls.markers.length = 0;
     calls.lines.length = 0;
+    calls.clustered.clear();
     vi.clearAllMocks();
   });
 
@@ -227,5 +271,49 @@ describe('CollectionMap', () => {
       '#16a34a',
       '#6b7280',
     ]);
+  });
+
+  it('groups markers in clusters, green when every puzzle inside is solved', () => {
+    mountMap([puzzle({ id: 'a', title: 'A' })]);
+    const options = calls.clusterOptions!;
+    const cluster = (statuses: string[]) => ({
+      getChildCount: () => statuses.length,
+      getAllChildMarkers: () =>
+        statuses.map((s) => ({ options: { puzzleStatus: s } })),
+    });
+
+    const mixed = options.iconCreateFunction(
+      cluster(['open', 'solved', 'verified']),
+    ).html;
+    const solved = options.iconCreateFunction(
+      cluster(Array(60).fill('solved')),
+    ).html;
+
+    expect(mixed).toContain('>3</span>');
+    expect(mixed).toContain('width:30px');
+    expect(mixed).toContain('background:#1f2937');
+    expect(solved).toContain('width:42px');
+    expect(solved).toContain('background:#166534');
+    expect(options.disableClusteringAtZoom).toBe(17);
+    expect(calls.clusterClear).toHaveBeenCalled();
+  });
+
+  it('draws a final coordinates line only when both of its ends are outside clusters', () => {
+    calls.clustered.add('C (validated)');
+    mountMap([
+      puzzle({
+        id: 'v',
+        title: 'V',
+        final: { ...NO_FINAL, status: 'validated', lat: 48.6, lon: 2.6 },
+      }),
+      puzzle({
+        id: 'c',
+        title: 'C',
+        final: { ...NO_FINAL, status: 'validated', lat: 48.7, lon: 2.7 },
+      }),
+    ]);
+
+    expect(calls.lines).toHaveLength(2);
+    expect(calls.shownLines).toEqual([calls.lines[0]]);
   });
 });
