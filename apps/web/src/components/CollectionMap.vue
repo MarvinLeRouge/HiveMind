@@ -2,7 +2,7 @@
   <div>
     <div
       ref="container"
-      class="h-[60vh] min-h-80 w-full rounded-md border"
+      class="collection-map h-[60vh] min-h-80 w-full rounded-md border"
       role="region"
       :aria-label="t('map.title')"
     />
@@ -15,13 +15,22 @@
         class="inline-flex items-center gap-1"
       >
         <span
-          class="inline-block h-3 w-3 rounded-full border border-white"
-          :style="{ backgroundColor: `var(--status-${cssKey(s)}-text)` }"
+          class="inline-block h-3.5 w-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.6)]"
+          :style="{ backgroundColor: STATUS_COLORS[s] }"
         />
         {{ t(`puzzle.status.${s}`) }}
       </span>
       <span class="inline-flex items-center gap-1">
-        <span aria-hidden="true">⚑</span> {{ t('map.final') }}
+        <svg width="12" height="15" viewBox="0 0 16 20" aria-hidden="true">
+          <path
+            d="M2 19V2h11l-2.5 4L13 10H4"
+            fill="#111827"
+            stroke="white"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
+        </svg>
+        {{ t('map.final') }}
       </span>
       <span v-if="unplaced > 0">{{
         t('map.unplaced', { count: unplaced })
@@ -48,7 +57,20 @@ const router = useRouter();
 const container = ref<HTMLElement | null>(null);
 
 const STATUSES = ['open', 'in_progress', 'solved', 'verified'] as const;
-const cssKey = (status: string) => status.replace(/_/g, '-');
+/**
+ * Marker fill per status. Fixed colors rather than the theme tokens: the tiles stay
+ * light in both themes, so the dark-theme tokens (pale) disappear on them.
+ */
+const STATUS_COLORS: Record<string, string> = {
+  open: '#2563eb',
+  in_progress: '#ea580c',
+  solved: '#0891b2',
+  verified: '#16a34a',
+};
+const FALLBACK_COLOR = '#6b7280';
+/** Final coordinates flag: dark fill with a white outline, readable on any tile. */
+const FLAG_SVG =
+  '<svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 19V2h11l-2.5 4L13 10H4" fill="#111827" stroke="white" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 
 let map: L.Map | null = null;
 let layer: L.LayerGroup | null = null;
@@ -83,18 +105,19 @@ function popup(p: Puzzle): HTMLElement {
 }
 
 // CSS markers instead of Leaflet's default PNG icons, which Vite does not resolve
+// White ring plus a dark halo, so a marker stands out on light and dark map areas
 const dot = (status: string) =>
   L.divIcon({
     className: '',
-    html: `<span style="display:block;width:14px;height:14px;border-radius:9999px;border:2px solid white;box-shadow:0 0 2px rgba(0,0,0,.6);background:var(--status-${cssKey(status)}-text)"></span>`,
-    iconSize: [14, 14],
-    iconAnchor: [7, 7],
+    html: `<span style="display:block;width:18px;height:18px;border-radius:9999px;border:3px solid white;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 1px 4px rgba(0,0,0,.5);background:${STATUS_COLORS[status] ?? FALLBACK_COLOR}"></span>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
   });
 const flag = L.divIcon({
   className: '',
-  html: '<span style="font-size:18px;line-height:18px;text-shadow:0 0 2px white">⚑</span>',
-  iconSize: [18, 18],
-  iconAnchor: [3, 17],
+  html: FLAG_SVG,
+  iconSize: [16, 20],
+  iconAnchor: [2, 19],
 });
 
 /** Draws one marker per placed puzzle, plus its final coordinates and the line to them. */
@@ -122,7 +145,8 @@ function draw() {
       const validated = final.status === 'validated';
       L.polyline([published, finalPos], {
         color: validated ? '#16a34a' : '#6b7280',
-        weight: 2,
+        weight: 3,
+        opacity: 0.9,
         dashArray: validated ? undefined : '4 6',
       }).addTo(layer);
       L.marker(finalPos, {
@@ -159,3 +183,10 @@ onUnmounted(() => {
   layer = null;
 });
 </script>
+
+<style scoped>
+/* Dark theme: dim the bright OpenStreetMap tiles so the map is not a white block */
+:global(.dark) .collection-map :deep(.leaflet-tile-pane) {
+  filter: brightness(0.75) contrast(1.1) saturate(0.85);
+}
+</style>

@@ -7,7 +7,12 @@ import type { Puzzle } from '../../src/types/puzzle';
 
 // Leaflet needs a real layout engine; the test checks what the component asks it to draw
 const calls = vi.hoisted(() => ({
-  markers: [] as { pos: unknown; title: string; popup: HTMLElement | null }[],
+  markers: [] as {
+    pos: unknown;
+    title: string;
+    html: string;
+    popup: HTMLElement | null;
+  }[],
   lines: [] as { points: unknown; options: Record<string, unknown> }[],
   fitBounds: vi.fn(),
   remove: vi.fn(),
@@ -22,10 +27,14 @@ vi.mock('leaflet', () => {
     layerGroup: () => ({ addTo: () => ({ clearLayers: calls.clearLayers }) }),
     divIcon: (o: unknown) => o,
     latLngBounds: (points: unknown) => points,
-    marker: (pos: unknown, options: { title: string }) => {
+    marker: (
+      pos: unknown,
+      options: { title: string; icon: { html: string } },
+    ) => {
       const entry = {
         pos,
         title: options.title,
+        html: options.icon.html,
         popup: null as HTMLElement | null,
       };
       calls.markers.push(entry);
@@ -176,5 +185,17 @@ describe('CollectionMap', () => {
 
     expect(click.defaultPrevented).toBe(true);
     expect(push).toHaveBeenCalledWith('/collections/col-1/puzzles/a');
+  });
+
+  it('fills the markers with fixed status colors that do not depend on the theme', () => {
+    mountMap([
+      puzzle({ id: 'a', title: 'A', status: 'in_progress' }),
+      puzzle({ id: 'b', title: 'B', status: 'unknown' }),
+    ]);
+
+    expect(calls.markers[0]!.html).toContain('background:#ea580c');
+    expect(calls.markers[0]!.html).toContain('border:3px solid white');
+    expect(calls.markers[1]!.html).toContain('background:#6b7280');
+    expect(calls.markers[0]!.html).not.toContain('var(--status');
   });
 });

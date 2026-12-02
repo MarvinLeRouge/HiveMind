@@ -91,3 +91,6 @@
 - [x] FEAT-006 - Reverse-geocode published coordinates with Nominatim (background worker, 1 request/s, status and retry, OSM attribution)
 - [x] FEAT-007 - Filter and group puzzles by country, region and department
 - [x] FEAT-008 - Map view of a collection (published and final positions)
+- [x] FEAT-009 - Map marker contrast: larger markers with a white ring and dark halo, fixed status colors in both themes, final flag readable in dark mode, tiles dimmed in dark mode
+- [ ] FEAT-010 - Map colors: solved and verified puzzles in a color distinct from unsolved ones
+- [ ] FEAT-011 - Cluster nearby map markers (leaflet.markercluster 1.x, Dependabot major ignore)

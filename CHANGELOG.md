@@ -241,6 +241,7 @@ Generated automatically from Conventional Commits history.
 - **puzzles:** Reverse-geocode published positions with Nominatim (FEAT-006)
 - **web:** Filter and group puzzles by country, region and department (FEAT-007)
 - **web:** Map view of a collection with published and final positions (FEAT-008)
+- **web:** Higher-contrast map markers in both themes (FEAT-009)
 
 ### Refactoring
 

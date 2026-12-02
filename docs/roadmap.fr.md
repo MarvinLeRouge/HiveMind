@@ -91,3 +91,6 @@
 - [x] FEAT-006 - Géocodage inverse des coordonnées publiées avec Nominatim (tâche de fond, 1 requête/s, statut et nouvelles tentatives, attribution OSM)
 - [x] FEAT-007 - Filtrer et regrouper les puzzles par pays, région et département
 - [x] FEAT-008 - Vue carte d'une collection (positions publiées et finales)
+- [x] FEAT-009 - Contraste des marqueurs de la carte : marqueurs plus grands avec anneau blanc et halo sombre, couleurs de statut fixes dans les deux thèmes, drapeau final lisible en mode sombre, tuiles assombries en mode sombre
+- [ ] FEAT-010 - Couleurs de la carte : puzzles résolus et vérifiés dans une couleur distincte des non résolus
+- [ ] FEAT-011 - Regrouper les marqueurs proches sur la carte (leaflet.markercluster 1.x, versions majeures ignorées par Dependabot)
