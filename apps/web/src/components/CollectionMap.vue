@@ -23,14 +23,26 @@
       <span class="inline-flex items-center gap-1">
         <svg width="12" height="15" viewBox="0 0 16 20" aria-hidden="true">
           <path
-            d="M2 19V2h11l-2.5 4L13 10H4"
-            fill="#111827"
+            :d="FLAG_PATH"
+            :fill="FLAG_COLORS.validated"
             stroke="white"
             stroke-width="1.5"
             stroke-linejoin="round"
           />
         </svg>
-        {{ t('map.final') }}
+        {{ t('map.final') }} ({{ t('map.finalValidated') }})
+      </span>
+      <span class="inline-flex items-center gap-1">
+        <svg width="12" height="15" viewBox="0 0 16 20" aria-hidden="true">
+          <path
+            :d="FLAG_PATH"
+            :fill="FLAG_COLORS.pending"
+            stroke="white"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
+        </svg>
+        {{ t('map.final') }} ({{ t('map.finalPending') }})
       </span>
       <span v-if="unplaced > 0">{{
         t('map.unplaced', { count: unplaced })
@@ -58,19 +70,27 @@ const container = ref<HTMLElement | null>(null);
 
 const STATUSES = ['open', 'in_progress', 'solved', 'verified'] as const;
 /**
- * Marker fill per status. Fixed colors rather than the theme tokens: the tiles stay
- * light in both themes, so the dark-theme tokens (pale) disappear on them.
+ * Marker fill per status: warm colors while a puzzle is unsolved, greens once it is
+ * solved, so the two groups read apart at a glance. Fixed colors rather than the
+ * theme tokens: the tiles stay light in both themes, so the dark-theme tokens
+ * (pale) disappear on them.
  */
 const STATUS_COLORS: Record<string, string> = {
-  open: '#2563eb',
-  in_progress: '#ea580c',
-  solved: '#0891b2',
-  verified: '#16a34a',
+  open: '#dc2626',
+  in_progress: '#f59e0b',
+  solved: '#16a34a',
+  verified: '#166534',
 };
 const FALLBACK_COLOR = '#6b7280';
-/** Final coordinates flag: dark fill with a white outline, readable on any tile. */
-const FLAG_SVG =
-  '<svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 19V2h11l-2.5 4L13 10H4" fill="#111827" stroke="white" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+/** Statuses drawn with a check mark (puzzle checked on the field). */
+const CHECKED = new Set(['verified']);
+const CHECK_SVG =
+  '<svg width="10" height="10" viewBox="0 0 10 10" style="display:block;margin:1px auto 0" aria-hidden="true"><path d="M2 5.2l2 2L8 3" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/** Final coordinates flag fill: green once validated by the owner, grey while pending. */
+const FLAG_COLORS = { validated: '#16a34a', pending: '#6b7280' } as const;
+const FLAG_PATH = 'M2 19V2h11l-2.5 4L13 10H4';
+const flagSvg = (fill: string) =>
+  `<svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="${FLAG_PATH}" fill="${fill}" stroke="white" stroke-width="1.5" stroke-linejoin="round"/><path d="${FLAG_PATH}" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="0.6" stroke-linejoin="round"/></svg>`;
 
 let map: L.Map | null = null;
 let layer: L.LayerGroup | null = null;
@@ -109,16 +129,17 @@ function popup(p: Puzzle): HTMLElement {
 const dot = (status: string) =>
   L.divIcon({
     className: '',
-    html: `<span style="display:block;width:18px;height:18px;border-radius:9999px;border:3px solid white;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 1px 4px rgba(0,0,0,.5);background:${STATUS_COLORS[status] ?? FALLBACK_COLOR}"></span>`,
+    html: `<span style="display:block;width:18px;height:18px;border-radius:9999px;border:3px solid white;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 1px 4px rgba(0,0,0,.5);background:${STATUS_COLORS[status] ?? FALLBACK_COLOR}">${CHECKED.has(status) ? CHECK_SVG : ''}</span>`,
     iconSize: [18, 18],
     iconAnchor: [9, 9],
   });
-const flag = L.divIcon({
-  className: '',
-  html: FLAG_SVG,
-  iconSize: [16, 20],
-  iconAnchor: [2, 19],
-});
+const flag = (validated: boolean) =>
+  L.divIcon({
+    className: '',
+    html: flagSvg(FLAG_COLORS[validated ? 'validated' : 'pending']),
+    iconSize: [16, 20],
+    iconAnchor: [2, 19],
+  });
 
 /** Draws one marker per placed puzzle, plus its final coordinates and the line to them. */
 function draw() {
@@ -144,13 +165,13 @@ function draw() {
       points.push(finalPos);
       const validated = final.status === 'validated';
       L.polyline([published, finalPos], {
-        color: validated ? '#16a34a' : '#6b7280',
+        color: FLAG_COLORS[validated ? 'validated' : 'pending'],
         weight: 3,
         opacity: 0.9,
         dashArray: validated ? undefined : '4 6',
       }).addTo(layer);
       L.marker(finalPos, {
-        icon: flag,
+        icon: flag(validated),
         title: `${p.title} (${t(validated ? 'map.finalValidated' : 'map.finalPending')})`,
       })
         .bindPopup(popup(p))

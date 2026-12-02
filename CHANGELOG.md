@@ -242,6 +242,7 @@ Generated automatically from Conventional Commits history.
 - **web:** Filter and group puzzles by country, region and department (FEAT-007)
 - **web:** Map view of a collection with published and final positions (FEAT-008)
 - **web:** Higher-contrast map markers in both themes (FEAT-009)
+- **web:** Map colors tell solved puzzles from unsolved ones (FEAT-010)
 
 ### Refactoring
 
