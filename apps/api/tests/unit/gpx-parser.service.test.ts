@@ -89,6 +89,15 @@ describe('GpxParserService.parse, edge cases', () => {
     expect(cache).not.toHaveProperty('corrected');
   });
 
+  it('decodes numeric character references, as c:geo writes emojis', () => {
+    const xml = `<gpx><wpt lat="45.1" lon="5.1"><name>GCA</name>
+      <cache><name>Series #19 &#127907; &#x1F3A3; caf&#233; &amp; co</name>
+      <encoded_hints>Pr&#232;s du pont</encoded_hints></cache></wpt></gpx>`;
+    const [cache] = parser.parse(xml).caches;
+    expect(cache!.title).toBe('Series #19 🎣 🎣 café & co');
+    expect(cache!.hint).toBe('Près du pont');
+  });
+
   it('returns no caches for an empty gpx element', () => {
     expect(parser.parse('<gpx></gpx>')).toEqual({
       caches: [],

@@ -69,6 +69,7 @@ Generated automatically from Conventional Commits history.
 - **deploy:** Deploy the images tagged with the commit SHA (FIX-005)
 - **deps:** Patch the effect redos advisory (FIX-006)
 - **web:** Show the geocoded address without a page reload (FIX-008)
+- **import:** Decode numeric character references in GPX files (FIX-009)
 
 ### Chores
 
