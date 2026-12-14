@@ -100,4 +100,4 @@ Routes marked `✓` require a valid JWT `Authorization: Bearer <token>` header. 
 |--------|-------|------|-------------|
 | POST | /collections/:id/import/gpx | yes owner | Import or refresh geocaches from a GPX export (geocaching.com, c:geo, GSAK): match by GC code, corrected positions as validated finals, per-puzzle report; `?dryRun=true` analyzes without writing |
 | POST | /collections/:id/import/csv/preview | yes owner | Preview CSV columns |
-| POST | /collections/:id/import/csv | yes owner | Import CSV with mapping |
+| POST | /collections/:id/import/csv | yes owner | Import or refresh puzzles from a CSV with a column mapping (JSON `mapping` part, column to field, at most 5000 rows): match by GC code, else by title, empty cells keep stored values, per-row report; `?dryRun=true` analyzes without writing |

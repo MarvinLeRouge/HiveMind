@@ -65,7 +65,7 @@ pnpm test:e2e       # Requires full Docker stack running
 | `puzzles.spec.ts` | 10 | list, add, edit, claim/release, status advance, delete, member access |
 | `notes.spec.ts` | 5 | add, edit, delete own note; member cannot edit owner's notes |
 | `attempts.spec.ts` | 3 | record, immutability, chronological order |
-| `import.spec.ts` | 3 | GPX import, CSV preview, CSV import |
+| `import.spec.ts` | 3 | GPX import, CSV preview, CSV import (dry run, create, re-import updates) |
 
 ---
 

@@ -20,19 +20,19 @@
 
     <!-- Step 1: file -->
     <form
-      v-if="!report"
+      v-if="!report && !csvPreview"
       class="space-y-4 rounded-md border p-5"
       :aria-label="t('import.title')"
       @submit.prevent="analyze"
     >
       <div class="space-y-2">
-        <label for="gpx-file" class="inline-block text-sm font-medium">
+        <label for="import-file" class="inline-block text-sm font-medium">
           {{ t('import.file') }}
         </label>
         <input
-          id="gpx-file"
+          id="import-file"
           type="file"
-          accept=".gpx,.xml,application/gpx+xml,application/xml,text/xml"
+          accept=".gpx,.xml,.csv,application/gpx+xml,application/xml,text/xml,text/csv"
           required
           class="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-transparent file:px-3 file:py-1.5 file:text-sm"
           @change="onFile"
@@ -44,12 +44,77 @@
         :disabled="!file || busy"
         class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
       >
-        {{ busy ? t('import.analyzing') : t('import.analyze') }}
+        {{
+          busy
+            ? t('import.analyzing')
+            : t(isCsv ? 'import.next' : 'import.analyze')
+        }}
       </button>
     </form>
 
+    <!-- Step 1b, CSV only: column mapping -->
+    <form
+      v-else-if="!report && csvPreview"
+      class="space-y-4 rounded-md border p-5"
+      :aria-label="t('import.csv.mapping')"
+      @submit.prevent="send(true)"
+    >
+      <div>
+        <h2 class="text-lg font-semibold">{{ t('import.csv.mapping') }}</h2>
+        <p class="text-sm text-muted-foreground">{{ t('import.csv.help') }}</p>
+      </div>
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b text-left text-muted-foreground">
+            <th class="py-2 pr-4 font-medium">{{ t('import.csv.column') }}</th>
+            <th class="py-2 pr-4 font-medium">{{ t('import.csv.samples') }}</th>
+            <th class="py-2 font-medium">{{ t('import.csv.field') }}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y">
+          <tr v-for="column in csvPreview.columns" :key="column">
+            <td class="py-2 pr-4 font-medium">{{ column }}</td>
+            <td class="max-w-xs truncate py-2 pr-4 text-muted-foreground">
+              {{ samples(column) }}
+            </td>
+            <td class="py-2">
+              <select
+                v-model="mapping[column]"
+                :aria-label="t('import.csv.fieldFor', { column })"
+                class="h-9 rounded-md border bg-background px-2 text-sm"
+              >
+                <option value="">{{ t('import.csv.ignore') }}</option>
+                <option v-for="f in CSV_FIELDS" :key="f" :value="f">
+                  {{ t(`import.fields.${f}`) }}
+                </option>
+              </select>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-if="mappingError" class="text-sm text-destructive">
+        {{ t(mappingError) }}
+      </p>
+      <div class="flex gap-2">
+        <button
+          type="button"
+          class="inline-flex h-9 items-center rounded-md border px-4 text-sm hover:bg-accent"
+          @click="reset"
+        >
+          {{ t('import.otherFile') }}
+        </button>
+        <button
+          type="submit"
+          :disabled="!!mappingError || busy"
+          class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+        >
+          {{ busy ? t('import.analyzing') : t('import.analyze') }}
+        </button>
+      </div>
+    </form>
+
     <!-- Steps 2 and 3: analysis, then result -->
-    <section v-else :aria-label="t('import.report')">
+    <section v-else-if="report" :aria-label="t('import.report')">
       <p
         v-if="imported"
         role="status"
@@ -192,7 +257,14 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useCollectionStore } from '@/stores/collection';
 import { usePuzzleStore } from '@/stores/puzzle';
-import type { GpxImportReport, ImportAction } from '@/types/import';
+import {
+  CSV_FIELDS,
+  type CsvField,
+  type CsvMapping,
+  type CsvPreview,
+  type GpxImportReport,
+  type ImportAction,
+} from '@/types/import';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -206,6 +278,24 @@ const imported = ref(false);
 const busy = ref(false);
 const error = ref('');
 const problemsOnly = ref(false);
+const csvPreview = ref<CsvPreview | null>(null);
+/** Column name to mapped field; an empty string ignores the column. */
+const mapping = ref<Record<string, CsvField | ''>>({});
+
+const isCsv = computed(() => /\.csv$/i.test(file.value?.name ?? ''));
+const chosenMapping = computed(
+  () =>
+    Object.fromEntries(
+      Object.entries(mapping.value).filter(([, field]) => field),
+    ) as CsvMapping,
+);
+/** i18n key of what prevents the analysis of the mapping, or null when it is valid. */
+const mappingError = computed(() => {
+  const fields = Object.values(chosenMapping.value);
+  if (!fields.includes('title')) return 'import.csv.titleRequired';
+  if (new Set(fields).size !== fields.length) return 'import.csv.duplicate';
+  return null;
+});
 
 const ACTION_CLASSES: Record<ImportAction, string> = {
   create: 'bg-primary/15 text-primary',
@@ -216,7 +306,7 @@ const ACTION_CLASSES: Record<ImportAction, string> = {
 
 const summary = computed(() => {
   const r = report.value!;
-  return [
+  const counts = [
     { key: 'created', value: r.created },
     { key: 'updated', value: r.updated },
     { key: 'unchanged', value: r.unchanged },
@@ -224,9 +314,15 @@ const summary = computed(() => {
       key: 'skipped',
       value: r.items.filter((i) => i.action === 'skip').length,
     },
-    { key: 'finalsSet', value: r.finalsSet },
-    { key: 'waypoints', value: r.skippedWaypoints },
   ];
+  // A CSV file has neither corrected positions nor other waypoints
+  return csvPreview.value
+    ? counts
+    : [
+        ...counts,
+        { key: 'finalsSet', value: r.finalsSet },
+        { key: 'waypoints', value: r.skippedWaypoints },
+      ];
 });
 const withProblems = computed(
   () => report.value?.items.filter((i) => i.problems.length).length ?? 0,
@@ -252,14 +348,51 @@ function onFile(event: Event) {
   file.value = (event.target as HTMLInputElement).files?.[0] ?? null;
 }
 
+/** Sample values of a column, from the first rows of the file. */
+function samples(column: string): string {
+  return (csvPreview.value?.rows ?? [])
+    .map((row) => row[column])
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** Step 1b, CSV only: reads the columns and pre-maps those named after a field. */
+async function loadCsvPreview() {
+  error.value = '';
+  busy.value = true;
+  try {
+    const preview = await puzzleStore.previewCsv(collectionId, file.value!);
+    if (!preview.columns.length) {
+      error.value = t('import.csv.empty');
+      return;
+    }
+    mapping.value = Object.fromEntries(
+      preview.columns.map((column) => [
+        column,
+        CSV_FIELDS.find((f) => f.toLowerCase() === column.toLowerCase()) ?? '',
+      ]),
+    );
+    csvPreview.value = preview;
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : t('common.error.generic');
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function send(dryRun: boolean) {
   if (!file.value) return;
   error.value = '';
   busy.value = true;
   try {
-    report.value = await puzzleStore.importGpx(collectionId, file.value, {
-      dryRun,
-    });
+    report.value = csvPreview.value
+      ? await puzzleStore.importCsv(
+          collectionId,
+          file.value,
+          chosenMapping.value,
+          { dryRun },
+        )
+      : await puzzleStore.importGpx(collectionId, file.value, { dryRun });
     imported.value = !dryRun;
   } catch (e) {
     error.value = e instanceof Error ? e.message : t('common.error.generic');
@@ -268,14 +401,16 @@ async function send(dryRun: boolean) {
   }
 }
 
-/** Step 2: the API reports what the import would do, nothing is written. */
-const analyze = () => send(true);
+/** Step 2: the API reports what the import would do, nothing is written; a CSV file goes through the mapping first. */
+const analyze = () => (isCsv.value ? loadCsvPreview() : send(true));
 /** Step 3: the same file is imported; the API report is the final one. */
 const runImport = () => send(false);
 
 function reset() {
   file.value = null;
   report.value = null;
+  csvPreview.value = null;
+  mapping.value = {};
   imported.value = false;
   problemsOnly.value = false;
   error.value = '';

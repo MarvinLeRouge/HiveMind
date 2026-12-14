@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { apiFetch } from '@/lib/api-fetch';
 import { useAuthStore } from '@/stores/auth';
 import type { Puzzle } from '@/types/puzzle';
-import type { GpxImportReport } from '@/types/import';
+import type { CsvMapping, CsvPreview, GpxImportReport } from '@/types/import';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -120,6 +120,35 @@ export const usePuzzleStore = defineStore('puzzle', {
       return report;
     },
 
+    /** Sends a CSV file to the preview route: its columns and first rows. */
+    async previewCsv(collectionId: string, file: File): Promise<CsvPreview> {
+      return apiFetch<CsvPreview>(
+        `${BASE_URL}/collections/${collectionId}/import/csv/preview`,
+        { method: 'POST', body: csvBody(file) },
+      );
+    },
+
+    /**
+     * Sends a CSV file and its column mapping to the import route. With `dryRun`, the
+     * API only reports what the import would do; otherwise it imports and the puzzle
+     * list is reloaded.
+     */
+    async importCsv(
+      collectionId: string,
+      file: File,
+      mapping: CsvMapping,
+      { dryRun = false }: { dryRun?: boolean } = {},
+    ): Promise<GpxImportReport> {
+      const body = csvBody(file);
+      body.append('mapping', JSON.stringify(mapping));
+      const report = await apiFetch<GpxImportReport>(
+        `${BASE_URL}/collections/${collectionId}/import/csv${dryRun ? '?dryRun=true' : ''}`,
+        { method: 'POST', body },
+      );
+      if (!dryRun) await this.fetchAll(collectionId);
+      return report;
+    },
+
     /** Deletes a puzzle. */
     async delete(collectionId: string, puzzleId: string): Promise<void> {
       await apiFetch(
@@ -178,3 +207,10 @@ export const usePuzzleStore = defineStore('puzzle', {
     },
   },
 });
+
+/** Multipart body with the CSV file, typed text/csv: some browsers send application/vnd.ms-excel, refused by the API. */
+function csvBody(file: File): FormData {
+  const body = new FormData();
+  body.append('file', new Blob([file], { type: 'text/csv' }), file.name);
+  return body;
+}

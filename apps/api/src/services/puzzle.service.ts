@@ -275,25 +275,6 @@ export function assertPositionWithGcCode(
   }
 }
 
-/**
- * Refuses an import where a geocache (non-empty GC code) has no position, listing
- * the offending puzzles so the file can be fixed. Throws 400.
- */
-export function assertImportPositions(
-  puzzles: { label: string; gcCode?: string; hasPosition: boolean }[],
-): void {
-  const missing = puzzles.filter((p) => p.gcCode?.trim() && !p.hasPosition);
-  if (missing.length === 0) return;
-  const shown = missing.slice(0, 10).map((p) => p.label);
-  const more = missing.length > 10 ? ` and ${missing.length - 10} more` : '';
-  throw Object.assign(
-    new Error(
-      `Coordinates are required when a GC code is set: ${shown.join(', ')}${more}`,
-    ),
-    { statusCode: 400 },
-  );
-}
-
 /** Parses position text from a request; throws 400 when it is not valid coordinates. */
 export function toPosition(coords: string): LatLon {
   const position = parseCoords(coords);

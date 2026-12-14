@@ -28,14 +28,22 @@ export interface ImportProblem {
     | 'FINALS_KEPT'
     | 'MISSING_REQUIRED'
     | 'GC_WITHOUT_POSITION'
-    | 'ADVENTURE_LAB';
+    | 'ADVENTURE_LAB'
+    | 'MISSING_TITLE';
   blocking: boolean;
   message: string;
 }
 
 /** A field an update changes, with its stored and imported values. */
 export interface ImportFieldChange {
-  field: 'title' | 'difficulty' | 'terrain' | 'hint' | 'position';
+  field:
+    | 'title'
+    | 'difficulty'
+    | 'terrain'
+    | 'hint'
+    | 'spoiler'
+    | 'checkerUrl'
+    | 'position';
   from: string | number | null;
   to: string | number | null;
 }
@@ -83,7 +91,8 @@ const SAME_POINT_M = 5;
  * Imports the geocaches of a GPX file into a collection, or only analyzes them.
  *
  * - A puzzle with the same GC code (or the same title, for a cache without one)
- *   is updated: title, published position, ratings and hint. Its status, notes,
+ *   is updated: title, published position, ratings, hint (and, from a CSV, spoiler
+ *   and checker URL). A value the file lacks keeps the stored one. Its status, notes,
  *   attempts and final coordinates are never touched; nothing is written when the
  *   file brings no change.
  * - A corrected position (c:geo, GSAK) becomes validated final coordinates, since
@@ -91,7 +100,8 @@ const SAME_POINT_M = 5;
  * - A GC code repeated in the file is imported once; the repeats are skipped.
  * - Adventure Labs are not puzzles: they are listed in the report, never imported.
  * - Template field modes apply: disabled fields are dropped and reported. A
- *   missing required field, or a GC code without a position, blocks the import.
+ *   missing required field, or a GC code without a position, blocks the import,
+ *   unless the matched puzzle already stores it.
  *
  * The analysis and the import share the same plan, so the report of a dry run is
  * what the import writes; all writes happen in one transaction.
@@ -199,7 +209,11 @@ export class GpxImportService {
       }
       if (row.gcCode) seenGcCodes.add(row.gcCode);
 
-      const lacking = missing[i]!;
+      const match = row.gcCode
+        ? byGcCode.get(row.gcCode)
+        : byTitle.get(row.title);
+      // On an update, a field the file leaves out keeps its stored value
+      const lacking = missing[i]!.filter((field) => !hasStored(match, field));
       if (lacking.length) {
         item.problems.push({
           code: 'MISSING_REQUIRED',
@@ -207,7 +221,7 @@ export class GpxImportService {
           message: `Missing fields required by the template: ${lacking.join(', ')}`,
         });
       }
-      if (row.gcCode && row.lat === undefined) {
+      if (row.gcCode && row.lat === undefined && !hasStored(match, 'coords')) {
         item.problems.push({
           code: 'GC_WITHOUT_POSITION',
           blocking: true,
@@ -219,9 +233,6 @@ export class GpxImportService {
         return;
       }
 
-      const match = row.gcCode
-        ? byGcCode.get(row.gcCode)
-        : byTitle.get(row.title);
       const corrected = coordsEnabled ? row.corrected : undefined;
 
       if (!match) {
@@ -277,6 +288,14 @@ export class GpxImportService {
   }
 }
 
+/** True when the matched puzzle already holds a value for a template field. */
+function hasStored(match: PuzzleRow | undefined, field: string): boolean {
+  if (!match) return false;
+  const value =
+    field === 'coords' ? match.lat : match[field as keyof PuzzleRow];
+  return value != null && value !== '';
+}
+
 /** One 400 error listing the blocking problems, grouped by kind. */
 function blockingError(report: GpxImportReport): Error {
   const listed = (code: ImportProblem['code']) =>
@@ -317,7 +336,8 @@ function refresh(
   const data: UpdatePuzzleData = {};
   const changes: ImportFieldChange[] = [];
   const set = (
-    field: 'title' | 'difficulty' | 'terrain' | 'hint',
+    field:
+      'title' | 'difficulty' | 'terrain' | 'hint' | 'spoiler' | 'checkerUrl',
     value: string | number | undefined,
   ) => {
     const stored = match[field];
@@ -329,6 +349,8 @@ function refresh(
   set('difficulty', row.difficulty);
   set('terrain', row.terrain);
   set('hint', row.hint);
+  set('spoiler', row.spoiler);
+  set('checkerUrl', row.checkerUrl);
 
   if (row.lat === undefined || row.lon === undefined) {
     return { data, changes };
@@ -379,7 +401,8 @@ function newPuzzle(
   sortOrder: number,
   row: ParsedCache,
 ): CreatePuzzleData {
-  const { gcCode, difficulty, terrain, hint, lat, lon } = row;
+  const { gcCode, difficulty, terrain, hint, spoiler, checkerUrl, lat, lon } =
+    row;
   return Object.fromEntries(
     Object.entries({
       collectionId,
@@ -389,6 +412,8 @@ function newPuzzle(
       difficulty,
       terrain,
       hint,
+      spoiler,
+      checkerUrl,
       lat,
       lon,
       ...(lat !== undefined && geoQueueFields(true)),

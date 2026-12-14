@@ -243,9 +243,9 @@
   },
   "import": {
     "link": "Import",
-    "title": "Import a GPX file",
-    "file": "GPX file",
-    "fileHelp": "Exports from geocaching.com (pocket query or cache download), c:geo or GSAK. Caches already in the collection are matched by GC code and refreshed; their status, notes and final coordinates are kept.",
+    "title": "Import a GPX or CSV file",
+    "file": "GPX or CSV file",
+    "fileHelp": "GPX: exports from geocaching.com (pocket query or cache download), c:geo or GSAK. CSV: one puzzle per row, with a header row; you map the columns next. Puzzles already in the collection are matched by GC code (or by title for those without one) and refreshed; their status, notes and final coordinates are kept.",
     "analyze": "Analyze",
     "analyzing": "Analyzing…",
     "report": "Import report",
@@ -282,7 +282,8 @@
       "position": "Position",
       "gcCode": "GC code",
       "coords": "Coordinates",
-      "spoiler": "Spoiler"
+      "spoiler": "Spoiler",
+      "checkerUrl": "Checker URL"
     },
     "problem": {
       "DUPLICATE_IN_FILE": "This GC code appears more than once in the file: only the first one is imported",
@@ -290,7 +291,8 @@
       "FINALS_KEPT": "Final coordinates are already proposed or confirmed: the corrected position of the file is not applied",
       "MISSING_REQUIRED": "A field required by the template is missing",
       "GC_WITHOUT_POSITION": "A GC code needs a position",
-      "ADVENTURE_LAB": "Adventure Lab: not a puzzle, not imported"
+      "ADVENTURE_LAB": "Adventure Lab: not a puzzle, not imported",
+      "MISSING_TITLE": "No title: the row is not imported"
     },
     "change": "{field}: {from} → {to}",
     "empty": "(empty)",
@@ -301,6 +303,19 @@
       "skipped": "Skipped",
       "finalsSet": "Final coordinates",
       "waypoints": "Other waypoints"
+    },
+    "next": "Next",
+    "csv": {
+      "mapping": "Column mapping",
+      "help": "Pick the puzzle field each column fills. An empty cell never replaces a stored value.",
+      "column": "Column",
+      "samples": "Sample values",
+      "field": "Field",
+      "fieldFor": "Field for the column {column}",
+      "ignore": "Ignore",
+      "titleRequired": "Map one column to Title.",
+      "duplicate": "Each field can be filled by one column only.",
+      "empty": "The CSV file has no data rows."
     }
   }
 }

@@ -254,6 +254,7 @@ Generated automatically from Conventional Commits history.
 - **web:** One marker per position kind on the map (FEAT-012)
 - **api:** Analyze a GPX import before applying it (FEAT-013)
 - **web:** GPX import screen with analysis before import (FEAT-014)
+- **import:** Import csv with column mapping and updates (FEAT-015)
 
 ### Refactoring
 

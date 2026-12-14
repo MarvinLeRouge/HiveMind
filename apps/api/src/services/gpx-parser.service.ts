@@ -8,6 +8,9 @@ export interface ParsedCache {
   difficulty?: number;
   terrain?: number;
   hint?: string;
+  /** Only set by the CSV import: GPX files carry neither. */
+  spoiler?: string;
+  checkerUrl?: string;
   /** Published (listing) position. */
   lat?: number;
   lon?: number;

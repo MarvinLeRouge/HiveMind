@@ -5,8 +5,8 @@ import { STORAGE_STATE, E2E_USERS } from './global-setup';
 import { API_URL } from './helpers/api';
 
 /**
- * Import tests use the Playwright APIRequestContext directly (no browser UI).
- * GPX/CSV import has no frontend — all import features are API-only.
+ * Import tests use the Playwright APIRequestContext directly (no browser UI):
+ * they check the API contract the import page relies on.
  */
 test.describe('Import (API)', () => {
   test.use({ storageState: STORAGE_STATE.owner });
@@ -120,48 +120,63 @@ test.describe('Import (API)', () => {
     expect(((await after.json()) as Array<unknown>).length).toBe(countBefore);
   });
 
-  test('CSV import creates puzzles with mapped columns', async ({
+  test('CSV import analyzes, creates, then updates instead of duplicating', async ({
     request,
   }) => {
-    // First get preview to know the column names
-    const csvPath = path.resolve('e2e/fixtures/sample.csv');
-    const csvBuffer = fs.readFileSync(csvPath);
-
+    const csvBuffer = fs.readFileSync(path.resolve('e2e/fixtures/sample.csv'));
     const previewRes = await request.post(
       `${API_URL}/collections/${collectionId}/import/csv/preview`,
       {
         headers: { Authorization: `Bearer ${accessToken}` },
         multipart: {
-          file: {
-            name: 'sample.csv',
-            mimeType: 'text/csv',
-            buffer: csvBuffer,
-          },
+          file: { name: 'sample.csv', mimeType: 'text/csv', buffer: csvBuffer },
         },
       },
     );
     const { columns } = (await previewRes.json()) as { columns: string[] };
-
-    // Map the first column to "title" (required mapping)
-    const titleColumn = columns[0];
-
-    const importRes = await request.post(
-      `${API_URL}/collections/${collectionId}/import/csv`,
-      {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        multipart: {
-          file: {
-            name: 'sample.csv',
-            mimeType: 'text/csv',
-            buffer: csvBuffer,
-          },
-          mapping: JSON.stringify({ title: titleColumn }),
-        },
-      },
+    // The fixture headers are the field names: map each column to itself
+    const mapping = JSON.stringify(
+      Object.fromEntries(columns.map((column) => [column, column])),
     );
+    const importCsv = (query = '') =>
+      request.post(
+        `${API_URL}/collections/${collectionId}/import/csv${query}`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          multipart: {
+            file: {
+              name: 'sample.csv',
+              mimeType: 'text/csv',
+              buffer: csvBuffer,
+            },
+            mapping,
+          },
+        },
+      );
 
-    expect(importRes.status()).toBe(201);
-    const body = (await importRes.json()) as { created: number };
-    expect(body.created).toBeGreaterThan(0);
+    const dryRun = await importCsv('?dryRun=true');
+    expect(dryRun.status()).toBe(200);
+    const analysis = (await dryRun.json()) as {
+      created: number;
+      blocking: boolean;
+      items: Array<{ action: string }>;
+    };
+    expect(analysis.blocking).toBe(false);
+    expect(analysis.items).toHaveLength(3);
+
+    const first = await importCsv();
+    expect(first.status()).toBe(201);
+    const created = ((await first.json()) as { created: number }).created;
+    expect(created).toBe(analysis.created);
+    expect(created).toBeGreaterThan(0);
+
+    const second = await importCsv();
+    expect(second.status()).toBe(201);
+    const again = (await second.json()) as {
+      created: number;
+      unchanged: number;
+    };
+    expect(again.created).toBe(0);
+    expect(again.unchanged).toBe(3);
   });
 });

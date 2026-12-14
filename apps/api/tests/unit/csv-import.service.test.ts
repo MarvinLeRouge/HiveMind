@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CsvImportService } from '../../src/services/csv-import.service.js';
-import type { PuzzleRepository } from '../../src/repositories/puzzle.repository.js';
+import {
+  CsvImportService,
+  MAX_CSV_ROWS,
+} from '../../src/services/csv-import.service.js';
+import type {
+  ImportWrites,
+  PuzzleRepository,
+  PuzzleRow,
+} from '../../src/repositories/puzzle.repository.js';
 
 const collectionId = 'col-uuid-1';
 
@@ -25,82 +32,225 @@ const MAPPING = {
   coords: 'coords',
 };
 
-function makeRepo(overrides: Partial<PuzzleRepository> = {}): PuzzleRepository {
+function makeRepo(
+  puzzles: PuzzleRow[] = [],
+  modes: object | null = OPTIONAL_MODES,
+) {
   return {
-    findTemplateModes: vi.fn().mockResolvedValue(OPTIONAL_MODES),
+    findTemplateModes: vi.fn().mockResolvedValue(modes),
+    findAllByCollection: vi.fn().mockResolvedValue(puzzles),
     findNextSortOrder: vi.fn().mockResolvedValue(0),
-    createMany: vi.fn().mockResolvedValue(2),
+    applyImport: vi.fn().mockResolvedValue(undefined),
+  } as unknown as PuzzleRepository & { applyImport: ReturnType<typeof vi.fn> };
+}
+
+const writesOf = (repo: ReturnType<typeof makeRepo>): ImportWrites =>
+  repo.applyImport.mock.calls[0]![0];
+
+function stored(overrides: Partial<PuzzleRow>): PuzzleRow {
+  return {
+    id: 'p-1',
+    title: 'Cache A',
+    gcCode: 'GC11111',
+    difficulty: 2,
+    terrain: 1.5,
+    lat: 48.5,
+    lon: 2.5,
+    hint: 'Old hint',
+    spoiler: null,
+    checkerUrl: null,
+    finalStatus: 'none',
     ...overrides,
-  } as unknown as PuzzleRepository;
+  } as PuzzleRow;
 }
 
 describe('CsvImportService.import', () => {
-  it('creates puzzles from a valid CSV with mapping', async () => {
+  it('creates puzzles from the mapped columns, parsing numbers and coordinates', async () => {
     const repo = makeRepo();
-    const service = new CsvImportService(repo);
-
-    const count = await service.import(collectionId, SIMPLE_CSV, MAPPING);
-
-    expect(count).toEqual({ created: 2, ignoredFields: [] });
-    expect(repo.createMany).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({
-          collectionId,
-          title: 'Cache A',
-          gcCode: 'GC11111',
-          difficulty: 2,
-          terrain: 1.5,
-          sortOrder: 0,
-        }),
-        expect.objectContaining({
-          title: 'Cache B',
-          sortOrder: 1,
-        }),
-      ]),
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      SIMPLE_CSV,
+      MAPPING,
     );
+
+    expect(report).toMatchObject({ created: 2, updated: 0, blocking: false });
+    expect(writesOf(repo).create).toEqual([
+      expect.objectContaining({
+        collectionId,
+        sortOrder: 0,
+        title: 'Cache A',
+        gcCode: 'GC11111',
+        difficulty: 2,
+        terrain: 1.5,
+        lat: 48.5,
+        lon: 2.5,
+      }),
+      expect.objectContaining({ title: 'Cache B', sortOrder: 1 }),
+    ]);
   });
 
-  it('parses numeric fields as numbers', async () => {
+  it('maps any column name to a field and stores spoiler and checker URL', async () => {
     const repo = makeRepo();
-    const service = new CsvImportService(repo);
+    const csv = `Name,Pos,Answer,Check\nCache A,N 48° 51.500 E 002° 21.000,The spoiler,https://checker.example/a`;
 
-    await service.import(collectionId, SIMPLE_CSV, MAPPING);
+    await new CsvImportService(repo).import(collectionId, csv, {
+      Name: 'title',
+      Pos: 'coords',
+      Answer: 'spoiler',
+      Check: 'checkerUrl',
+    });
 
-    const [[puzzles]] = (repo.createMany as ReturnType<typeof vi.fn>).mock
-      .calls;
-    expect(puzzles[0].difficulty).toBe(2);
-    expect(puzzles[0].terrain).toBe(1.5);
+    expect(writesOf(repo).create[0]).toMatchObject({
+      title: 'Cache A',
+      lat: 48.858333,
+      lon: 2.35,
+      spoiler: 'The spoiler',
+      checkerUrl: 'https://checker.example/a',
+    });
   });
 
-  it('parses the coords column into lat/lon and skips unparsable values', async () => {
+  it('leaves out a checker URL that is not an http(s) URL', async () => {
     const repo = makeRepo();
-    const service = new CsvImportService(repo);
-    const csv = `title,coords
-Cache A,N 48° 51.500 E 002° 21.000
-Cache B,somewhere`;
+    await new CsvImportService(repo).import(
+      collectionId,
+      'title,check\nA,javascript:alert(1)\nB,not a url',
+      { title: 'title', check: 'checkerUrl' },
+    );
 
-    await service.import(collectionId, csv, {
+    expect(writesOf(repo).create[0]).not.toHaveProperty('checkerUrl');
+    expect(writesOf(repo).create[1]).not.toHaveProperty('checkerUrl');
+  });
+
+  it('only analyzes on a dry run', async () => {
+    const repo = makeRepo();
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      SIMPLE_CSV,
+      MAPPING,
+      { dryRun: true },
+    );
+
+    expect(report.created).toBe(2);
+    expect(report.items.map((i) => i.action)).toEqual(['create', 'create']);
+    expect(repo.applyImport).not.toHaveBeenCalled();
+  });
+
+  it('updates a puzzle matched by GC code case-insensitively, with the field changes', async () => {
+    const repo = makeRepo([stored({})]);
+    const csv = `title,gcCode,difficulty,hint,spoiler,coords\nCache A renamed,gc11111,3,Old hint,New spoiler,48.6 2.6`;
+
+    const report = await new CsvImportService(repo).import(collectionId, csv, {
       title: 'title',
+      gcCode: 'gcCode',
+      difficulty: 'difficulty',
+      hint: 'hint',
+      spoiler: 'spoiler',
       coords: 'coords',
     });
 
-    const [[puzzles]] = (repo.createMany as ReturnType<typeof vi.fn>).mock
-      .calls;
-    expect(puzzles[0]).toMatchObject({ lat: 48.858333, lon: 2.35 });
-    expect(puzzles[0]).not.toHaveProperty('coords');
-    expect(puzzles[1]).not.toHaveProperty('lat');
+    expect(report).toMatchObject({ created: 0, updated: 1 });
+    expect(report.items[0]!.changes).toEqual([
+      { field: 'title', from: 'Cache A', to: 'Cache A renamed' },
+      { field: 'difficulty', from: 2, to: 3 },
+      { field: 'spoiler', from: null, to: 'New spoiler' },
+      { field: 'position', from: '48.5, 2.5', to: '48.6, 2.6' },
+    ]);
+    // A CSV position is a published one: a big move is applied, not doubted
+    expect(report.positionsNotApplied).toEqual([]);
+    expect(writesOf(repo).update[0]).toMatchObject({
+      id: 'p-1',
+      data: { title: 'Cache A renamed', lat: 48.6, lon: 2.6 },
+    });
   });
 
-  it('refuses a file where a GC code has no usable position, listing the rows', async () => {
+  it('matches a puzzle without GC code by its exact title', async () => {
+    const repo = makeRepo([
+      stored({ id: 'p-2', title: 'Plain', gcCode: null, hint: null }),
+    ]);
+
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      'title,hint\nPlain,A hint\nplain,Other',
+      { title: 'title', hint: 'hint' },
+    );
+
+    expect(report.items.map((i) => i.action)).toEqual(['update', 'create']);
+  });
+
+  it('never overwrites a stored value with an empty or unparsable cell', async () => {
+    const repo = makeRepo([stored({})]);
+    const csv = `title,gcCode,difficulty,hint,coords\nCache A,GC11111,,,`;
+
+    const report = await new CsvImportService(repo).import(collectionId, csv, {
+      title: 'title',
+      gcCode: 'gcCode',
+      difficulty: 'difficulty',
+      hint: 'hint',
+      coords: 'coords',
+    });
+
+    // The stored position is kept, so a GC code without a position cell is fine here
+    expect(report).toMatchObject({ unchanged: 1, blocking: false });
+    expect(repo.applyImport).not.toHaveBeenCalled();
+  });
+
+  it('does not block an update on a required field kept from the stored puzzle', async () => {
+    const repo = makeRepo([stored({})], {
+      ...OPTIONAL_MODES,
+      difficultyMode: 'required',
+    });
+
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      'title,gcCode,hint\nCache A,GC11111,New hint',
+      { title: 'title', gcCode: 'gcCode', hint: 'hint' },
+    );
+
+    expect(report).toMatchObject({ updated: 1, blocking: false });
+  });
+
+  it('reports a row without title as skipped, in file order, without blocking', async () => {
     const repo = makeRepo();
-    const service = new CsvImportService(repo);
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      'name,code\nCache A,\n,GC2\nCache C,',
+      { name: 'title', code: 'gcCode' },
+    );
+
+    expect(report.blocking).toBe(false);
+    expect(report.items.map((i) => [i.title, i.action])).toEqual([
+      ['Cache A', 'create'],
+      ['Row 2', 'skip'],
+      ['Cache C', 'create'],
+    ]);
+    expect(report.items[1]!.problems[0]).toMatchObject({
+      code: 'MISSING_TITLE',
+      blocking: false,
+    });
+    expect(writesOf(repo).create).toHaveLength(2);
+  });
+
+  it('skips a GC code repeated in the file', async () => {
+    const repo = makeRepo();
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      'title,gcCode,coords\nA,GC1,48 2\nB,gc1,48 2',
+      { title: 'title', gcCode: 'gcCode', coords: 'coords' },
+    );
+
+    expect(report.items[1]!.problems[0]!.code).toBe('DUPLICATE_IN_FILE');
+    expect(writesOf(repo).create).toHaveLength(1);
+  });
+
+  it('refuses a new GC code without a usable position, listing the rows', async () => {
+    const repo = makeRepo();
     const csv = `title,gcCode,coords
 Cache A,GC1,48.5 2.5
 Cache B,GC2,somewhere
 Cache C,GC3,`;
 
     await expect(
-      service.import(collectionId, csv, {
+      new CsvImportService(repo).import(collectionId, csv, {
         title: 'title',
         gcCode: 'gcCode',
         coords: 'coords',
@@ -109,101 +259,110 @@ Cache C,GC3,`;
       statusCode: 400,
       message: expect.stringContaining('Cache B, Cache C'),
     });
-    expect(repo.createMany).not.toHaveBeenCalled();
+    expect(repo.applyImport).not.toHaveBeenCalled();
   });
 
-  it('skips rows where the mapped title is empty', async () => {
-    const csv = `name,code,pos\n,GC11111,48 2\nCache B,GC22222,48 2`;
-    const mapping = { name: 'title', code: 'gcCode', pos: 'coords' };
-    const repo = makeRepo({ createMany: vi.fn().mockResolvedValue(1) });
-    const service = new CsvImportService(repo);
+  it('reports a missing required field as blocking on a dry run', async () => {
+    const repo = makeRepo([], {
+      ...OPTIONAL_MODES,
+      difficultyMode: 'required',
+    });
 
-    await service.import(collectionId, csv, mapping);
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      'title\nCache A',
+      { title: 'title' },
+      { dryRun: true },
+    );
 
-    const [[puzzles]] = (repo.createMany as ReturnType<typeof vi.fn>).mock
-      .calls;
-    expect(puzzles).toHaveLength(1);
-    expect(puzzles[0].title).toBe('Cache B');
+    expect(report.blocking).toBe(true);
+    expect(report.items[0]!.problems[0]!.code).toBe('MISSING_REQUIRED');
   });
 
-  it('returns 0 without calling createMany when all rows are skipped', async () => {
-    const csv = `name\n\n\n`;
-    const mapping = { name: 'title' };
+  it('drops the fields disabled by the template and reports them', async () => {
+    const repo = makeRepo([], { ...OPTIONAL_MODES, hintMode: 'disabled' });
+
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      'title,hint\nCache A,secret',
+      { title: 'title', hint: 'hint' },
+    );
+
+    expect(report.ignoredFields).toEqual(['hint']);
+    expect(writesOf(repo).create[0]).not.toHaveProperty('hint');
+  });
+
+  it('ignores the columns left out of the mapping', async () => {
     const repo = makeRepo();
-    const service = new CsvImportService(repo);
+    await new CsvImportService(repo).import(
+      collectionId,
+      'title,secret\nCache A,sensitive',
+      { title: 'title' },
+    );
 
-    const count = await service.import(collectionId, csv, mapping);
-
-    expect(count).toEqual({ created: 0, ignoredFields: [] });
-    expect(repo.createMany).not.toHaveBeenCalled();
-  });
-
-  it('ignores columns not in the mapping', async () => {
-    const csv = `title,secret\nCache A,sensitive`;
-    const mapping = { title: 'title' };
-    const repo = makeRepo({ createMany: vi.fn().mockResolvedValue(1) });
-    const service = new CsvImportService(repo);
-
-    await service.import(collectionId, csv, mapping);
-
-    const [[puzzles]] = (repo.createMany as ReturnType<typeof vi.fn>).mock
-      .calls;
-    expect(puzzles[0]).not.toHaveProperty('secret');
-  });
-
-  it('ignores mapping entries targeting invalid field names', async () => {
-    const csv = `title,notes\nCache A,some notes`;
-    const mapping = { title: 'title', notes: 'nonExistentField' };
-    const repo = makeRepo({ createMany: vi.fn().mockResolvedValue(1) });
-    const service = new CsvImportService(repo);
-
-    await service.import(collectionId, csv, mapping);
-
-    const [[puzzles]] = (repo.createMany as ReturnType<typeof vi.fn>).mock
-      .calls;
-    expect(puzzles[0]).not.toHaveProperty('nonExistentField');
+    expect(JSON.stringify(writesOf(repo).create)).not.toContain('sensitive');
   });
 
   it('throws 400 when no column is mapped to title', async () => {
-    const service = new CsvImportService(makeRepo());
-
     await expect(
-      service.import(collectionId, SIMPLE_CSV, { gcCode: 'gcCode' }),
+      new CsvImportService(makeRepo()).import(collectionId, SIMPLE_CSV, {
+        gcCode: 'gcCode',
+      }),
     ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it('throws 400 when the mapping names a column absent from the file', async () => {
+    await expect(
+      new CsvImportService(makeRepo()).import(collectionId, SIMPLE_CSV, {
+        title: 'title',
+        nope: 'hint',
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message: expect.stringContaining('nope'),
+    });
   });
 
   it('throws 400 for invalid CSV content', async () => {
-    const service = new CsvImportService(makeRepo());
-
     await expect(
-      service.import(collectionId, '"unclosed quote', { title: 'title' }),
+      new CsvImportService(makeRepo()).import(collectionId, '"unclosed quote', {
+        title: 'title',
+      }),
     ).rejects.toMatchObject({ statusCode: 400 });
   });
 
-  it('refuses rows missing a field required by the template', async () => {
-    const repo = makeRepo({
-      findTemplateModes: vi
-        .fn()
-        .mockResolvedValue({ ...OPTIONAL_MODES, difficultyMode: 'required' }),
-    });
-    const service = new CsvImportService(repo);
+  it(`throws 400 beyond ${MAX_CSV_ROWS} rows`, async () => {
+    const csv = `title\n${Array.from({ length: MAX_CSV_ROWS + 1 }, (_, i) => `P${i}`).join('\n')}`;
 
     await expect(
-      service.import(collectionId, 'title\nCache A', { title: 'title' }),
+      new CsvImportService(makeRepo()).import(collectionId, csv, {
+        title: 'title',
+      }),
     ).rejects.toMatchObject({
       statusCode: 400,
-      message: expect.stringContaining('Cache A (difficulty)'),
+      message: expect.stringContaining(String(MAX_CSV_ROWS)),
     });
   });
 
-  it('throws 404 when the collection does not exist', async () => {
-    const repo = makeRepo({
-      findTemplateModes: vi.fn().mockResolvedValue(null),
-    });
-    const service = new CsvImportService(repo);
+  it('returns an empty report for a file without rows', async () => {
+    const repo = makeRepo();
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      'title\n',
+      { title: 'title' },
+    );
 
+    expect(report).toMatchObject({ created: 0, items: [] });
+    expect(repo.applyImport).not.toHaveBeenCalled();
+  });
+
+  it('throws 404 when the collection does not exist', async () => {
     await expect(
-      service.import(collectionId, SIMPLE_CSV, MAPPING),
+      new CsvImportService(makeRepo([], null)).import(
+        collectionId,
+        SIMPLE_CSV,
+        MAPPING,
+      ),
     ).rejects.toMatchObject({ statusCode: 404 });
   });
 });

@@ -5,19 +5,19 @@ import { PuzzleRepository } from '../repositories/puzzle.repository.js';
 import { GpxParserService } from '../services/gpx-parser.service.js';
 import { GpxImportService } from '../services/gpx-import.service.js';
 import { CsvPreviewService } from '../services/csv-preview.service.js';
-import { CsvImportService } from '../services/csv-import.service.js';
+import {
+  CSV_FIELDS,
+  CsvImportService,
+} from '../services/csv-import.service.js';
 import { authenticate } from '../middlewares/authenticate.js';
 import { requireOwner } from '../middlewares/requireOwner.js';
 import { errorSchema } from './auth.schemas.js';
 import { collectionIdParamSchema } from './collection.schemas.js';
 
-const importResultSchema = z.object({
+const gpxImportReportSchema = z.object({
   created: z.number(),
   // Fields present in the file but disabled by the collection template, so not stored
   ignoredFields: z.array(z.string()),
-});
-
-const gpxImportReportSchema = importResultSchema.extend({
   // Existing puzzles refreshed, matched by GC code (or by title without one)
   updated: z.number(),
   // Waypoints of the file that are not geocaches (stages, parking, notes)
@@ -41,7 +41,15 @@ const gpxImportReportSchema = importResultSchema.extend({
       action: z.enum(['create', 'update', 'unchanged', 'skip']),
       changes: z.array(
         z.object({
-          field: z.enum(['title', 'difficulty', 'terrain', 'hint', 'position']),
+          field: z.enum([
+            'title',
+            'difficulty',
+            'terrain',
+            'hint',
+            'spoiler',
+            'checkerUrl',
+            'position',
+          ]),
           from: z.union([z.string(), z.number()]).nullable(),
           to: z.union([z.string(), z.number()]).nullable(),
         }),
@@ -56,6 +64,7 @@ const gpxImportReportSchema = importResultSchema.extend({
             'MISSING_REQUIRED',
             'GC_WITHOUT_POSITION',
             'ADVENTURE_LAB',
+            'MISSING_TITLE',
           ]),
           blocking: z.boolean(),
           message: z.string(),
@@ -65,13 +74,23 @@ const gpxImportReportSchema = importResultSchema.extend({
   ),
 });
 
-const gpxImportQuerySchema = z.object({
+const importQuerySchema = z.object({
   // Analyze only: the report of what the import would do, nothing written
   dryRun: z
     .enum(['true', 'false'])
     .optional()
     .transform((v) => v === 'true'),
 });
+
+// Column name -> puzzle field; unmapped columns are ignored, title is required
+const csvMappingSchema = z
+  .record(z.string(), z.enum(CSV_FIELDS))
+  .refine((m) => Object.values(m).includes('title'), {
+    message: "A column must be mapped to 'title'",
+  })
+  .refine((m) => new Set(Object.values(m)).size === Object.keys(m).length, {
+    message: 'Each field can be mapped from one column only',
+  });
 
 const csvPreviewSchema = z.object({
   columns: z.array(z.string()),
@@ -102,7 +121,7 @@ export default async function importRoutes(
         'Import or refresh geocaches from a GPX export: geocaching.com, c:geo or GSAK (owner only); with dryRun=true, only report what the import would do',
       security: [{ bearerAuth: [] }],
       params: collectionIdParamSchema,
-      querystring: gpxImportQuerySchema,
+      querystring: importQuerySchema,
       response: {
         200: gpxImportReportSchema,
         201: gpxImportReportSchema,
@@ -191,19 +210,24 @@ export default async function importRoutes(
     schema: {
       tags: ['import'],
       summary:
-        'Import puzzles from a CSV file with column mapping (owner only)',
+        'Import or refresh puzzles from a CSV file with a column mapping (owner only): match by GC code, else by title, per-row report; with dryRun=true, only report what the import would do',
+      description:
+        'Multipart body: `file` (CSV, at most 5000 rows) and `mapping`, a JSON object from CSV column name to puzzle field (title, gcCode, difficulty, terrain, coords, hint, spoiler, checkerUrl). Empty cells never overwrite stored values.',
       security: [{ bearerAuth: [] }],
       params: collectionIdParamSchema,
+      querystring: importQuerySchema,
       response: {
-        201: importResultSchema,
+        200: gpxImportReportSchema,
+        201: gpxImportReportSchema,
         400: errorSchema,
         403: errorSchema,
+        404: errorSchema,
       },
     },
     preHandler: [authenticate, requireOwner],
     handler: async (request, reply) => {
       let csvContent: string | null = null;
-      let mapping: Record<string, string> = {};
+      let mappingJson: unknown = {};
 
       for await (const part of request.parts()) {
         if (part.type === 'file' && part.fieldname === 'file') {
@@ -217,7 +241,7 @@ export default async function importRoutes(
           csvContent = (await part.toBuffer()).toString('utf-8');
         } else if (part.type === 'field' && part.fieldname === 'mapping') {
           try {
-            mapping = JSON.parse(String(part.value)) as Record<string, string>;
+            mappingJson = JSON.parse(String(part.value));
           } catch {
             return reply.status(400).send({
               statusCode: 400,
@@ -236,13 +260,24 @@ export default async function importRoutes(
         });
       }
 
+      const mapping = csvMappingSchema.safeParse(mappingJson);
+      if (!mapping.success) {
+        return reply.status(400).send({
+          statusCode: 400,
+          error: 'Bad Request',
+          message: `Invalid mapping: ${mapping.error.issues.map((i) => i.message).join('; ')}`,
+        });
+      }
+
+      const { dryRun } = request.query;
       const result = await csvImportService.import(
         request.resolvedCollectionId!,
         csvContent,
-        mapping,
+        mapping.data,
+        { dryRun },
       );
 
-      return reply.status(201).send(result);
+      return reply.status(dryRun ? 200 : 201).send(result);
     },
   });
 }
