@@ -81,6 +81,8 @@
 - [x] FIX-007 - Scope the e2e note Save button to the notes list (strict-mode clash with the final coordinates Save button, E2E red on main after FEAT-004)
 - [x] FIX-008 - Show the address without a page reload: the puzzle page reloads the puzzle every 3 s (at most 20 times) while its geocoding is pending
 - [x] FIX-009 - Decode numeric character references in GPX files (c:geo writes emojis as `&#127907;`, titles showed them raw)
+- [x] DOCS-003 - Plan the shareable filtered views tasks (FEAT-016, FIX-010)
+- [ ] FIX-010 - Difficulty/terrain inputs independent of the browser locale (select 1 to 5 by 0.5, locale-formatted labels, API enforces 0.5 steps)
 
 ## Section 6 - Geolocation
 
@@ -99,3 +101,4 @@
 - [x] FEAT-013 - GPX import analysis: dry-run mode returning a per-puzzle report (new, updated with changes, unchanged, problem with its reason), duplicates inside the file detected
 - [x] FEAT-014 - GPX import screen on the collection page (owner): file drop, analysis report, confirmation
 - [x] FEAT-015 - CSV import: column mapping screen and update of existing puzzles instead of duplicates (low priority)
+- [ ] FEAT-016 - Location filters and map view kept in the URL (bookmarkable, shareable)
