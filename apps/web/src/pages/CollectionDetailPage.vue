@@ -650,7 +650,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, defineAsyncComponent } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { useCollectionStore } from '@/stores/collection';
 import { usePuzzleStore } from '@/stores/puzzle';
@@ -660,7 +660,12 @@ import PuzzleStatusBadge from '@/components/PuzzleStatusBadge.vue';
 import MembersPanel from '@/components/MembersPanel.vue';
 import AppSpinner from '@/components/AppSpinner.vue';
 import AppErrorBanner from '@/components/AppErrorBanner.vue';
-import { usePuzzleLocation } from '@/composables/usePuzzleLocation';
+import {
+  LOCATION_QUERY_KEYS,
+  parseLocationQuery,
+  toLocationQuery,
+  usePuzzleLocation,
+} from '@/composables/usePuzzleLocation';
 
 // Leaflet is only downloaded when the map is first shown
 const CollectionMap = defineAsyncComponent(
@@ -669,6 +674,7 @@ const CollectionMap = defineAsyncComponent(
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const collectionId = route.params.id as string;
 
 const collectionStore = useCollectionStore();
@@ -749,6 +755,7 @@ async function load() {
       collectionStore.fetchById(collectionId),
       puzzleStore.fetchAll(collectionId),
     ]);
+    location.dropUnknown();
   } catch (e) {
     loadError.value =
       e instanceof Error ? e.message : t('common.error.generic');
@@ -762,6 +769,53 @@ onMounted(async () => {
   if (stored !== null) membersOpen.value = stored === 'true';
   await load();
 });
+
+// ── Location view in the URL (bookmarkable, shareable) ───────────────────────
+
+// The page's own path: a route change while leaving the page is not ours to sync
+const pagePath = route.path;
+
+/** Applies the location view of the URL (first load, back/forward, pasted link). */
+function applyLocationQuery() {
+  if (route.path !== pagePath) return;
+  const view = parseLocationQuery(route.query);
+  // Top-down: setting a level clears the ones below it
+  location.country.value = view.country;
+  location.region.value = view.region;
+  location.department.value = view.department;
+  location.groupBy.value = view.groupBy;
+  showMap.value = view.map;
+  // Before loading there are no options to check the values against
+  if (!loading.value) location.dropUnknown();
+}
+
+/** Writes the current location view to the URL when it differs, keeping other keys. */
+function writeLocationQuery(next: Record<string, string>) {
+  if (route.path !== pagePath) return;
+  if (LOCATION_QUERY_KEYS.every((key) => route.query[key] === next[key])) {
+    return;
+  }
+  const others = Object.fromEntries(
+    Object.entries(route.query).filter(
+      ([key]) => !LOCATION_QUERY_KEYS.includes(key),
+    ),
+  );
+  void router.replace({ query: { ...others, ...next } });
+}
+
+watch(() => route.query, applyLocationQuery, { immediate: true });
+watch(
+  () =>
+    toLocationQuery({
+      country: location.country.value,
+      region: location.region.value,
+      department: location.department.value,
+      groupBy: location.groupBy.value,
+      map: showMap.value,
+    }),
+  writeLocationQuery,
+  { immediate: true },
+);
 
 watch(membersOpen, (val) => {
   localStorage.setItem(storageKey, String(val));

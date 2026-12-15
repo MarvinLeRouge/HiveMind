@@ -257,6 +257,7 @@ Generated automatically from Conventional Commits history.
 - **api:** Analyze a GPX import before applying it (FEAT-013)
 - **web:** GPX import screen with analysis before import (FEAT-014)
 - **import:** Import csv with column mapping and updates (FEAT-015)
+- **web:** Keep location filters in the url (FEAT-016)
 
 ### Refactoring
 

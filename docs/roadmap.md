@@ -101,4 +101,4 @@
 - [x] FEAT-013 - GPX import analysis: dry-run mode returning a per-puzzle report (new, updated with changes, unchanged, problem with its reason), duplicates inside the file detected
 - [x] FEAT-014 - GPX import screen on the collection page (owner): file drop, analysis report, confirmation
 - [x] FEAT-015 - CSV import: column mapping screen and update of existing puzzles instead of duplicates (low priority)
-- [ ] FEAT-016 - Location filters and map view kept in the URL (bookmarkable, shareable)
+- [x] FEAT-016 - Location filters and map view kept in the URL (bookmarkable, shareable)
