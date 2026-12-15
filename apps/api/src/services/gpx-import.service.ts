@@ -29,7 +29,8 @@ export interface ImportProblem {
     | 'MISSING_REQUIRED'
     | 'GC_WITHOUT_POSITION'
     | 'ADVENTURE_LAB'
-    | 'MISSING_TITLE';
+    | 'MISSING_TITLE'
+    | 'INVALID_VALUE';
   blocking: boolean;
   message: string;
 }
@@ -97,7 +98,8 @@ const SAME_POINT_M = 5;
  *   file brings no change.
  * - A corrected position (c:geo, GSAK) becomes validated final coordinates, since
  *   only the owner imports, unless final coordinates are already pending or set.
- * - A GC code repeated in the file is imported once; the repeats are skipped.
+ * - A GC code (or, without one, a title) repeated in the file is imported once;
+ *   the repeats are skipped.
  * - Adventure Labs are not puzzles: they are listed in the report, never imported.
  * - Template field modes apply: disabled fields are dropped and reported. A
  *   missing required field, or a GC code without a position, blocks the import,
@@ -186,6 +188,8 @@ export class GpxImportService {
       existing.filter((p) => !p.gcCode).map((p) => [p.title, p]),
     );
     const seenGcCodes = new Set<string>();
+    // Puzzles without GC code are matched by title, so a repeated title is a repeat too
+    const seenTitles = new Set<string>();
     let sortOrder = await this.repo.findNextSortOrder(collectionId);
 
     rows.forEach((row, i) => {
@@ -199,15 +203,18 @@ export class GpxImportService {
       };
       report.items.push(item);
 
-      if (row.gcCode && seenGcCodes.has(row.gcCode)) {
+      const [seen, key] = row.gcCode
+        ? [seenGcCodes, row.gcCode]
+        : [seenTitles, row.title];
+      if (seen.has(key)) {
         item.problems.push({
           code: 'DUPLICATE_IN_FILE',
           blocking: false,
-          message: `${row.gcCode} appears more than once in the file: only the first one is imported`,
+          message: `${key} appears more than once in the file: only the first one is imported`,
         });
         return;
       }
-      if (row.gcCode) seenGcCodes.add(row.gcCode);
+      seen.add(key);
 
       const match = row.gcCode
         ? byGcCode.get(row.gcCode)

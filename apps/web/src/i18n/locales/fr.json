@@ -292,7 +292,8 @@
       "MISSING_REQUIRED": "Un champ obligatoire du modèle est manquant",
       "GC_WITHOUT_POSITION": "Un code GC exige une position",
       "ADVENTURE_LAB": "Adventure Lab : ce n'est pas une énigme, elle n'est pas importée",
-      "MISSING_TITLE": "Pas de titre : la ligne n'est pas importée"
+      "MISSING_TITLE": "Pas de titre : la ligne n'est pas importée",
+      "INVALID_VALUE": "Certaines valeurs sont invalides et ont été écartées (notes de 1 à 5, code GC, position, URL de vérification http(s), titre de 255 caractères au plus)"
     },
     "change": "{field} : {from} → {to}",
     "empty": "(vide)",

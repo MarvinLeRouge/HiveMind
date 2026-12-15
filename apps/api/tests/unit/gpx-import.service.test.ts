@@ -428,4 +428,55 @@ describe('GpxImportService.import', () => {
 
     expect(report.positionsNotApplied).toEqual(['Pending', 'Far']);
   });
+
+  it('reports a title repeated among caches without GC code as a duplicate', async () => {
+    const repo = makeRepo();
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [
+        cache({ title: 'Same', gcCode: undefined }),
+        cache({ title: 'Same', gcCode: undefined }),
+        cache({ title: 'Same', gcCode: 'GC9' }),
+      ],
+      skippedWaypoints: 0,
+    });
+
+    expect(report.items[1]!.problems[0]).toMatchObject({
+      code: 'DUPLICATE_IN_FILE',
+      blocking: false,
+    });
+    expect(report.items[2]!.problems).toEqual([]);
+    expect(writesOf(repo).create).toHaveLength(2);
+  });
+
+  it('does not block an update on a required field the stored puzzle keeps', async () => {
+    const repo = makeRepo([existing({ difficulty: 2 } as Partial<PuzzleRow>)], {
+      ...OPTIONAL_MODES,
+      difficultyMode: 'required',
+    });
+
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [cache({ difficulty: undefined })],
+      skippedWaypoints: 0,
+    });
+
+    expect(report).toMatchObject({ blocking: false, updated: 1 });
+  });
+
+  it('accepts a GC code without position on update when the position is stored, not on create', async () => {
+    const repo = makeRepo([existing({})]);
+    const noPosition = { lat: undefined, lon: undefined };
+
+    const report = await new GpxImportService(repo).import(
+      'col-1',
+      {
+        caches: [cache(noPosition), cache({ ...noPosition, gcCode: 'GC2' })],
+        skippedWaypoints: 0,
+      },
+      { dryRun: true },
+    );
+
+    expect(report.items[0]!.problems).toEqual([]);
+    expect(report.items[1]!.problems[0]!.code).toBe('GC_WITHOUT_POSITION');
+    expect(report.blocking).toBe(true);
+  });
 });

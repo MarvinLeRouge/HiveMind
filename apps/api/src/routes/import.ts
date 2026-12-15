@@ -65,6 +65,7 @@ const gpxImportReportSchema = z.object({
             'GC_WITHOUT_POSITION',
             'ADVENTURE_LAB',
             'MISSING_TITLE',
+            'INVALID_VALUE',
           ]),
           blocking: z.boolean(),
           message: z.string(),

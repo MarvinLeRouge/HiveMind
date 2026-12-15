@@ -79,7 +79,8 @@ collection:
   column to a puzzle field. The analysis then lists what each row would do:
   rows matching an existing puzzle (by GC code, or by title for puzzles
   without one) update it instead of creating a duplicate, and an empty cell
-  never replaces a stored value. Nothing is written until you confirm.
+  never replaces a stored value. Invalid values (ratings outside 1 to 5, a
+  malformed GC code, position or checker URL) are left out and reported. Nothing is written until you confirm.
 
 ## Tips
 

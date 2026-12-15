@@ -316,6 +316,30 @@ Plain Puzzle,,,New hint`;
     expect(puzzles[2].hint).toBe('New hint');
   });
 
+  it('never matches a puzzle of another collection', async () => {
+    const other = await createCollection(otherToken);
+    await postCsv(other, IDENTITY_MAPPING, { token: otherToken });
+    const collectionId = await createCollection(userToken);
+
+    const res = await postCsv(collectionId, IDENTITY_MAPPING, {
+      csv: `title,gcCode,difficulty,terrain,coords,hint
+Changed,GC12345,5,5,48.85 2.35,changed
+Plain Puzzle,,,,,changed`,
+    });
+
+    expect(res.json()).toMatchObject({ created: 2, updated: 0 });
+    const untouched = await prisma.puzzle.findMany({
+      where: { collectionId: other },
+      orderBy: { sortOrder: 'asc' },
+    });
+    expect(untouched[0]).toMatchObject({
+      title: 'Mystery Cache 1',
+      difficulty: 2,
+      hint: 'Under the bridge',
+    });
+    expect(untouched[2]!.hint).toBeNull();
+  });
+
   it('returns 400 when the mapping targets an unknown field', async () => {
     const collectionId = await createCollection(userToken);
 

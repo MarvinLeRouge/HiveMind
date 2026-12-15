@@ -52,7 +52,8 @@ type RawWaypoint = {
   };
 };
 
-const GC_CODE = /^GC[0-9A-Z]+$/i;
+/** A geocaching.com cache code, such as GC1A2B3. */
+export const GC_CODE = /^GC[0-9A-Z]+$/i;
 
 const text = (v: unknown): string => (v == null ? '' : String(v).trim());
 

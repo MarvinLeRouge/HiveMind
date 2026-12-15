@@ -121,6 +121,75 @@ describe('CsvImportService.import', () => {
     expect(writesOf(repo).create[1]).not.toHaveProperty('checkerUrl');
   });
 
+  it('reads a file starting with a UTF-8 byte order mark', async () => {
+    const repo = makeRepo();
+    await new CsvImportService(repo).import(
+      collectionId,
+      '\uFEFFtitle,hint\nCache A,h',
+      { title: 'title', hint: 'hint' },
+    );
+
+    expect(writesOf(repo).create[0]).toMatchObject({ title: 'Cache A' });
+  });
+
+  it('ignores ratings out of 1..5 or not numbers and reports them, without blocking', async () => {
+    const repo = makeRepo();
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      'title,d,t\nA,0,5.5\nB,Infinity,abc\nC,1,5',
+      { title: 'title', d: 'difficulty', t: 'terrain' },
+    );
+
+    const [a, b, c] = writesOf(repo).create;
+    expect(a).not.toHaveProperty('difficulty');
+    expect(a).not.toHaveProperty('terrain');
+    expect(b).not.toHaveProperty('difficulty');
+    expect(c).toMatchObject({ difficulty: 1, terrain: 5 });
+    expect(report.blocking).toBe(false);
+    expect(report.items[0]!.problems).toEqual([
+      expect.objectContaining({
+        code: 'INVALID_VALUE',
+        blocking: false,
+        message: expect.stringContaining('difficulty, terrain'),
+      }),
+    ]);
+    expect(report.items[2]!.problems).toEqual([]);
+  });
+
+  it('ignores a GC code that is not one and reports it', async () => {
+    const repo = makeRepo();
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      'title,code\nA,ABC123',
+      { title: 'title', code: 'gcCode' },
+    );
+
+    expect(writesOf(repo).create[0]).not.toHaveProperty('gcCode');
+    expect(report.items[0]!.problems[0]).toMatchObject({
+      code: 'INVALID_VALUE',
+      message: expect.stringContaining('gcCode'),
+    });
+  });
+
+  it('skips a row whose title is longer than 255 characters, without blocking', async () => {
+    const repo = makeRepo();
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      `title\n${'x'.repeat(256)}\nOK`,
+      { title: 'title' },
+    );
+
+    expect(report.blocking).toBe(false);
+    expect(report.items[0]).toMatchObject({
+      action: 'skip',
+      problems: [expect.objectContaining({ code: 'INVALID_VALUE' })],
+    });
+    expect(report.items[0]!.title).toHaveLength(255);
+    expect(writesOf(repo).create).toEqual([
+      expect.objectContaining({ title: 'OK' }),
+    ]);
+  });
+
   it('only analyzes on a dry run', async () => {
     const repo = makeRepo();
     const report = await new CsvImportService(repo).import(

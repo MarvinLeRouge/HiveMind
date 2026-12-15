@@ -9,7 +9,8 @@ export type ImportProblemCode =
   | 'MISSING_REQUIRED'
   | 'GC_WITHOUT_POSITION'
   | 'ADVENTURE_LAB'
-  | 'MISSING_TITLE';
+  | 'MISSING_TITLE'
+  | 'INVALID_VALUE';
 
 /** Problem found on one geocache; a blocking one refuses the whole import. */
 export interface ImportProblem {

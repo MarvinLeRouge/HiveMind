@@ -70,6 +70,7 @@ Generated automatically from Conventional Commits history.
 - **deps:** Patch the effect redos advisory (FIX-006)
 - **web:** Show the geocoded address without a page reload (FIX-008)
 - **import:** Decode numeric character references in GPX files (FIX-009)
+- **import:** Validate csv values and skip repeated titles (FEAT-015)
 
 ### Chores
 
