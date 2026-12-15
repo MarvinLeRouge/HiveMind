@@ -55,6 +55,11 @@ system templates; it isn't tied to a specific collection.
   anyone.
 - A puzzle's status (open, in progress, solved, verified) is updated as work
   progresses.
+- Once addresses are found, the puzzle list can be filtered and grouped by
+  country, region and department, and shown on a map. The filters and the
+  map view are kept in the page address, so the view can be bookmarked or
+  shared as a link. Changing a filter does not add browser history entries:
+  the back button leaves the page.
 
 ## Notes and attempts
 
