@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { ref } from 'vue';
-import { usePuzzleLocation } from '../../src/composables/usePuzzleLocation';
+import {
+  parseLocationQuery,
+  toLocationQuery,
+  usePuzzleLocation,
+} from '../../src/composables/usePuzzleLocation';
 import type { GeoInfo, Puzzle } from '../../src/types/puzzle';
 
 function geo(overrides: Partial<GeoInfo>): GeoInfo {
@@ -120,6 +124,34 @@ describe('usePuzzleLocation', () => {
     expect(loc.department.value).toBe('');
   });
 
+  it('keeps a country and region set in the same tick', async () => {
+    const loc = setup();
+
+    loc.country.value = 'FR';
+    loc.region.value = 'Bretagne';
+    await Promise.resolve();
+
+    expect(loc.region.value).toBe('Bretagne');
+    expect(ids(loc.filtered.value)).toEqual(['b']);
+  });
+
+  it('drops the selected values that match no option', () => {
+    const loc = setup();
+    loc.country.value = 'FR';
+    loc.region.value = 'Lombardia';
+    loc.department.value = 'MI';
+
+    loc.dropUnknown();
+
+    expect(loc.country.value).toBe('FR');
+    expect(loc.region.value).toBe('');
+    expect(loc.department.value).toBe('');
+
+    loc.country.value = 'XX';
+    loc.dropUnknown();
+    expect(loc.country.value).toBe('');
+  });
+
   it('keeps a single unlabelled group when not grouping', () => {
     const loc = setup();
     expect(loc.groups.value).toEqual([
@@ -175,5 +207,91 @@ describe('usePuzzleLocation', () => {
       ref([puzzle('x'), puzzle('y', geo({ status: 'failed' }))]),
     );
     expect(loc.hasLocations.value).toBe(false);
+  });
+});
+
+describe('parseLocationQuery', () => {
+  it('reads every key', () => {
+    expect(
+      parseLocationQuery({
+        country: 'FR',
+        region: 'Bretagne',
+        dept: '29',
+        group: 'department',
+        view: 'map',
+      }),
+    ).toEqual({
+      country: 'FR',
+      region: 'Bretagne',
+      department: '29',
+      groupBy: 'department',
+      map: true,
+    });
+  });
+
+  it('defaults every missing key', () => {
+    expect(parseLocationQuery({})).toEqual({
+      country: '',
+      region: '',
+      department: '',
+      groupBy: '',
+      map: false,
+    });
+  });
+
+  it('takes the first item of a repeated key', () => {
+    expect(parseLocationQuery({ country: ['IT', 'FR'] }).country).toBe('IT');
+  });
+
+  it('ignores values that are not strings or too long', () => {
+    const view = parseLocationQuery({
+      country: null,
+      region: 'x'.repeat(101),
+      dept: [42],
+    });
+    expect(view).toMatchObject({ country: '', region: '', department: '' });
+    expect(parseLocationQuery({ region: 'x'.repeat(100) }).region).toHaveLength(
+      100,
+    );
+  });
+
+  it('ignores an unknown grouping or view', () => {
+    expect(parseLocationQuery({ group: 'city', view: 'list' })).toMatchObject({
+      groupBy: '',
+      map: false,
+    });
+    expect(parseLocationQuery({ group: 'toString' }).groupBy).toBe('');
+  });
+});
+
+describe('toLocationQuery', () => {
+  it('writes the set values', () => {
+    expect(
+      toLocationQuery({
+        country: 'FR',
+        region: 'Bretagne',
+        department: '29',
+        groupBy: 'region',
+        map: true,
+      }),
+    ).toEqual({
+      country: 'FR',
+      region: 'Bretagne',
+      dept: '29',
+      group: 'region',
+      view: 'map',
+    });
+  });
+
+  it('omits empty and default values', () => {
+    expect(
+      toLocationQuery({
+        country: '',
+        region: '',
+        department: '',
+        groupBy: '',
+        map: false,
+      }),
+    ).toEqual({});
   });
 });

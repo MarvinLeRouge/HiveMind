@@ -101,4 +101,4 @@
 - [x] FEAT-013 - Analyse de l'import GPX : mode à blanc renvoyant un rapport par puzzle (nouveau, mis à jour avec ses changements, inchangé, problème avec sa raison), doublons détectés dans le fichier
 - [x] FEAT-014 - Écran d'import GPX sur la page de la collection (propriétaire) : dépôt du fichier, rapport d'analyse, confirmation
 - [x] FEAT-015 - Import CSV : écran de correspondance des colonnes et mise à jour des puzzles existants au lieu de doublons (priorité basse)
-- [ ] FEAT-016 - Filtres de localisation et vue carte conservés dans l'URL (favoris, partage)
+- [x] FEAT-016 - Filtres de localisation et vue carte conservés dans l'URL (favoris, partage)

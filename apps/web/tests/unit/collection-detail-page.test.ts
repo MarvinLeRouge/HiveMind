@@ -623,6 +623,7 @@ describe('CollectionDetailPage owner actions', () => {
       { ...mockPuzzle, id: 'puz-1', title: 'First', sortOrder: 1 },
       { ...mockPuzzle, id: 'puz-2', title: 'Second', sortOrder: 2 },
     ],
+    url = '/collections/col-1',
   ) {
     const collectionStore = useCollectionStore();
     const puzzleStore = usePuzzleStore();
@@ -640,12 +641,12 @@ describe('CollectionDetailPage owner actions', () => {
       createdAt: '2025-01-01',
     };
     const router = makeRouter();
-    await router.push('/collections/col-1');
+    await router.push(url);
     const wrapper = mount(CollectionDetailPage, {
       global: { plugins: [pinia, router] },
     });
     await flushPromises();
-    return { wrapper, collectionStore, puzzleStore };
+    return { wrapper, collectionStore, puzzleStore, router };
   }
 
   function puzzleTitles(
@@ -760,6 +761,89 @@ describe('CollectionDetailPage owner actions', () => {
 
     expect(wrapper.findAll('section h2')).toHaveLength(0);
     expect(wrapper.find('button[aria-label="Move up"]').exists()).toBe(true);
+  });
+
+  const selectValues = (
+    wrapper: Awaited<ReturnType<typeof mountAsOwner>>['wrapper'],
+  ) =>
+    wrapper
+      .findAll('[aria-label="Location filters"] select')
+      .map((s) => (s.element as HTMLSelectElement).value);
+
+  it('applies a link carrying both a country and a region', async () => {
+    const { wrapper, router } = await mountAsOwner(
+      geoPuzzles,
+      '/collections/col-1?country=FR&region=Bretagne&group=department&utm=x',
+    );
+
+    expect(selectValues(wrapper)).toEqual(['FR', 'Bretagne', '', 'department']);
+    const list = wrapper.find('ul[aria-label="Puzzle list"]');
+    expect(list.text()).toContain('Brest cache');
+    expect(list.text()).not.toContain('Meaux cache');
+    expect(router.currentRoute.value.query).toEqual({
+      country: 'FR',
+      region: 'Bretagne',
+      group: 'department',
+      utm: 'x',
+    });
+  });
+
+  it('writes a filter change to the url and keeps the other keys', async () => {
+    const { wrapper, router } = await mountAsOwner(
+      geoPuzzles,
+      '/collections/col-1?utm=x',
+    );
+    const replace = vi.spyOn(router, 'replace');
+    const selects = wrapper.findAll('[aria-label="Location filters"] select');
+
+    await selects[2]!.setValue('29');
+    await flushPromises();
+
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.query).toEqual({ utm: 'x', dept: '29' });
+  });
+
+  it('follows a url change (back, forward or pasted link)', async () => {
+    const { wrapper, router } = await mountAsOwner(geoPuzzles);
+
+    await router.push('/collections/col-1?dept=77');
+    await flushPromises();
+    expect(selectValues(wrapper)).toEqual(['', '', '77', '']);
+
+    await router.push('/collections/col-1');
+    await flushPromises();
+    expect(selectValues(wrapper)).toEqual(['', '', '', '']);
+  });
+
+  it('drops the values matching no puzzle once loaded', async () => {
+    const { wrapper, router } = await mountAsOwner(
+      geoPuzzles,
+      '/collections/col-1?country=XX&group=city&dept=29',
+    );
+
+    expect(selectValues(wrapper)).toEqual(['', '', '29', '']);
+    expect(router.currentRoute.value.query).toEqual({ dept: '29' });
+  });
+
+  it('opens the map from the url and writes the view back', async () => {
+    const placed = [
+      { ...mockPuzzle, id: 'p-1', title: 'Placed', lat: 48.5, lon: 2.5 },
+    ];
+    const { wrapper, router } = await mountAsOwner(
+      placed,
+      '/collections/col-1?view=map',
+    );
+    expect(wrapper.find('[data-testid="map-stub"]').exists()).toBe(true);
+
+    const listButton = wrapper
+      .find('[role="group"][aria-label="Puzzle map"]')
+      .findAll('button')
+      .find((b) => b.text() === 'List')!;
+    await listButton.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="map-stub"]').exists()).toBe(false);
+    expect(router.currentRoute.value.query).toEqual({});
   });
 
   it('reorders puzzles on drag and drop and persists the new order', async () => {

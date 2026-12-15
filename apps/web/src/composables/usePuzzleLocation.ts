@@ -51,6 +51,67 @@ function optionsOf(puzzles: Puzzle[], level: Level): LocationOption[] {
   return [...options].map(([value, label]) => ({ value, label })).sort(byLabel);
 }
 
+/** Location filters and list/map view, as carried by the page URL. */
+export interface LocationView {
+  country: string;
+  region: string;
+  department: string;
+  groupBy: LocationLevel | '';
+  map: boolean;
+}
+
+/** URL query keys owned by {@link LocationView}. */
+export const LOCATION_QUERY_KEYS: readonly string[] = [
+  'country',
+  'region',
+  'dept',
+  'group',
+  'view',
+];
+
+const MAX_QUERY_LENGTH = 100;
+
+/** First string of an untrusted query value, '' when missing, not a string or too long. */
+function queryString(value: unknown): string {
+  const first = Array.isArray(value) ? value[0] : value;
+  return typeof first === 'string' && first.length <= MAX_QUERY_LENGTH
+    ? first
+    : '';
+}
+
+const isLevel = (value: string): value is LocationLevel =>
+  Object.hasOwn(LEVELS, value);
+
+/**
+ * Reads the location view from an untrusted URL query. Repeated keys keep their
+ * first value; invalid, too long or unknown values fall back to the defaults.
+ * Whether the values match existing puzzles is checked later, once loaded.
+ */
+export function parseLocationQuery(
+  query: Record<string, unknown>,
+): LocationView {
+  const group = queryString(query.group);
+  return {
+    country: queryString(query.country),
+    region: queryString(query.region),
+    department: queryString(query.dept),
+    groupBy: isLevel(group) ? group : '',
+    map: queryString(query.view) === 'map',
+  };
+}
+
+/** Writes the location view as URL query values, omitting empty and default ones. */
+export function toLocationQuery(view: LocationView): Record<string, string> {
+  const query = {
+    country: view.country,
+    region: view.region,
+    dept: view.department,
+    group: view.groupBy,
+    view: view.map ? 'map' : '',
+  };
+  return Object.fromEntries(Object.entries(query).filter(([, v]) => v));
+}
+
 /**
  * Filters and groups the puzzles of a collection by the country, region and
  * department found by reverse geocoding. Options cascade: choosing a country
@@ -64,13 +125,22 @@ export function usePuzzleLocation(puzzles: Ref<Puzzle[]>) {
   const department = ref('');
   const groupBy = ref<LocationLevel | ''>('');
 
-  watch(country, () => {
-    region.value = '';
-    department.value = '';
-  });
-  watch(region, () => {
-    department.value = '';
-  });
+  // Synchronous, so a country and a region set in a row (from a link) keep both
+  watch(
+    country,
+    () => {
+      region.value = '';
+      department.value = '';
+    },
+    { flush: 'sync' },
+  );
+  watch(
+    region,
+    () => {
+      department.value = '';
+    },
+    { flush: 'sync' },
+  );
 
   const matches = (p: Puzzle, levels: [Ref<string>, Level][]): boolean =>
     levels.every(([selected, level]) => {
@@ -142,6 +212,21 @@ export function usePuzzleLocation(puzzles: Ref<Puzzle[]>) {
     groupBy.value = '';
   }
 
+  /** Clears the selected values that match no option (stale or edited link). */
+  function dropUnknown() {
+    const levels: [Ref<string>, Readonly<Ref<LocationOption[]>>, string][] = [
+      [country, countryOptions, country.value],
+      [region, regionOptions, region.value],
+      [department, departmentOptions, department.value],
+    ];
+    // Top-down, restoring each level since clearing an upper one clears it
+    for (const [selected, options, wanted] of levels) {
+      selected.value = options.value.some((o) => o.value === wanted)
+        ? wanted
+        : '';
+    }
+  }
+
   return {
     country,
     region,
@@ -155,5 +240,6 @@ export function usePuzzleLocation(puzzles: Ref<Puzzle[]>) {
     groups,
     isActive,
     reset,
+    dropUnknown,
   };
 }
