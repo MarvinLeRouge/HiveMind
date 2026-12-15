@@ -45,4 +45,10 @@ describe('CsvPreviewService.preview', () => {
       expect.objectContaining({ statusCode: 400 }),
     );
   });
+
+  it('strips a UTF-8 byte order mark from the first column name', () => {
+    const result = new CsvPreviewService().preview('\uFEFFtitle,hint\nA,h');
+
+    expect(result.columns).toEqual(['title', 'hint']);
+  });
 });

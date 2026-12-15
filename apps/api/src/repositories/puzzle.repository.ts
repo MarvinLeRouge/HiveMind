@@ -261,19 +261,6 @@ export class PuzzleRepository {
   }
 
   /**
-   * Bulk-inserts multiple puzzles and returns the number created.
-   */
-  async createMany(data: CreatePuzzleData[]): Promise<number> {
-    const result = await this.prisma.puzzle.createMany({
-      data: data.map(({ customFields, ...rest }) => ({
-        ...rest,
-        customFields: customFields as Prisma.InputJsonValue | undefined,
-      })),
-    });
-    return result.count;
-  }
-
-  /**
    * Applies the creates, updates and final coordinates of an import in one
    * transaction, so a failing write leaves the collection untouched.
    */

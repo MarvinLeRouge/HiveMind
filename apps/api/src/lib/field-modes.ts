@@ -88,28 +88,3 @@ export function inspectImportFieldModes<T extends { title: string }>(
 
   return { rows: kept, ignoredFields: [...ignored], missing };
 }
-
-/**
- * Applies the template modes to imported puzzles (position already parsed into
- * lat/lon): disabled fields are dropped and reported, and the import is refused
- * (400) when a puzzle lacks a required field, listing the puzzles.
- */
-export function applyImportFieldModes<T extends { title: string }>(
-  modes: FieldModes,
-  rows: T[],
-): { rows: T[]; ignoredFields: string[] } {
-  const inspected = inspectImportFieldModes(modes, rows);
-  const missing = inspected.rows
-    .map((row, i) => ({ row, lacking: inspected.missing[i]! }))
-    .filter(({ lacking }) => lacking.length)
-    .map(({ row, lacking }) => `${row.title} (${lacking.join(', ')})`);
-
-  if (missing.length) {
-    const shown = missing.slice(0, 10).join(', ');
-    const more = missing.length > 10 ? ` and ${missing.length - 10} more` : '';
-    throw badRequest(
-      `Missing fields required by the template: ${shown}${more}`,
-    );
-  }
-  return { rows: inspected.rows, ignoredFields: inspected.ignoredFields };
-}

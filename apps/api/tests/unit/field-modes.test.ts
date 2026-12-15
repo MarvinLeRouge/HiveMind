@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   assertFieldModes,
-  applyImportFieldModes,
+  inspectImportFieldModes,
   type FieldModes,
 } from '../../src/lib/field-modes.js';
 
@@ -61,28 +61,26 @@ describe('assertFieldModes', () => {
   });
 });
 
-describe('applyImportFieldModes', () => {
+describe('inspectImportFieldModes', () => {
   const rows = [
     { title: 'A', gcCode: 'GC1', lat: 48, lon: 2, terrain: 2, hint: 'h' },
     { title: 'B', gcCode: 'GC2', lat: 48, lon: 2 },
   ];
 
   it('drops disabled fields and reports them once', () => {
-    const { rows: kept, ignoredFields } = applyImportFieldModes(modes, rows);
+    const { rows: kept, ignoredFields } = inspectImportFieldModes(modes, rows);
 
     expect(kept[0]).toEqual({ title: 'A', gcCode: 'GC1', lat: 48, lon: 2 });
     expect(ignoredFields).toEqual(['terrain', 'hint']);
   });
 
-  it('refuses rows missing a required field, listing them', () => {
-    expect(() =>
-      applyImportFieldModes(modes, [{ title: 'C', lat: 48, lon: 2 }]),
-    ).toThrow(/C \(gcCode\)/);
-  });
+  it('lists the required fields each row lacks, reading the position from lat/lon', () => {
+    const { missing } = inspectImportFieldModes(modes, [
+      ...rows,
+      { title: 'C', lat: 48, lon: 2 },
+      { title: 'D', gcCode: 'GC3' },
+    ]);
 
-  it('reads the position from lat/lon for the coordinates mode', () => {
-    expect(() =>
-      applyImportFieldModes(modes, [{ title: 'D', gcCode: 'GC3' }]),
-    ).toThrow(/D \(coords\)/);
+    expect(missing).toEqual([[], [], ['gcCode'], ['coords']]);
   });
 });

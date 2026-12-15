@@ -80,8 +80,13 @@ masse dans une collection :
 - **Import GPX** : téléverse un fichier GPX et auto-remplit les puzzles à
   partir de ses waypoints (codes GC et coordonnées geocaching).
 - **Import CSV** : téléverse un CSV, prévisualise ses colonnes, et permet
-  de faire correspondre chaque colonne à un champ de puzzle avant de
-  confirmer l'import.
+  de faire correspondre chaque colonne à un champ de puzzle. L'analyse
+  indique ensuite ce que ferait chaque ligne : une ligne qui correspond à un
+  puzzle existant (par code GC, ou par titre pour les puzzles sans code) le
+  met à jour au lieu de créer un doublon, et une cellule vide ne remplace
+  jamais une valeur enregistrée. Les valeurs invalides (notes hors de 1 à 5,
+  code GC, position ou URL de vérification mal formés) sont écartées et
+  signalées. Rien n'est écrit avant votre confirmation.
 
 ## Astuces
 

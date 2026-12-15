@@ -243,9 +243,9 @@
   },
   "import": {
     "link": "Importer",
-    "title": "Importer un fichier GPX",
-    "file": "Fichier GPX",
-    "fileHelp": "Exports de geocaching.com (pocket query ou téléchargement d'une cache), c:geo ou GSAK. Les caches déjà présentes dans la collection sont reconnues par leur code GC et mises à jour ; leur statut, leurs notes et leurs coordonnées finales sont conservés.",
+    "title": "Importer un fichier GPX ou CSV",
+    "file": "Fichier GPX ou CSV",
+    "fileHelp": "GPX : exports de geocaching.com (pocket query ou téléchargement d'une cache), c:geo ou GSAK. CSV : un puzzle par ligne, avec une ligne d'en-tête ; vous associez ensuite les colonnes. Les puzzles déjà présents dans la collection sont reconnus par leur code GC (ou par leur titre s'ils n'en ont pas) et mis à jour ; leur statut, leurs notes et leurs coordonnées finales sont conservés.",
     "analyze": "Analyser",
     "analyzing": "Analyse…",
     "report": "Rapport d'import",
@@ -282,7 +282,8 @@
       "position": "Position",
       "gcCode": "Code GC",
       "coords": "Coordonnées",
-      "spoiler": "Spoiler"
+      "spoiler": "Spoiler",
+      "checkerUrl": "URL de vérification"
     },
     "problem": {
       "DUPLICATE_IN_FILE": "Ce code GC apparaît plusieurs fois dans le fichier : seule la première occurrence est importée",
@@ -290,7 +291,9 @@
       "FINALS_KEPT": "Des coordonnées finales sont déjà proposées ou confirmées : la position corrigée du fichier n'est pas appliquée",
       "MISSING_REQUIRED": "Un champ obligatoire du modèle est manquant",
       "GC_WITHOUT_POSITION": "Un code GC exige une position",
-      "ADVENTURE_LAB": "Adventure Lab : ce n'est pas une énigme, elle n'est pas importée"
+      "ADVENTURE_LAB": "Adventure Lab : ce n'est pas une énigme, elle n'est pas importée",
+      "MISSING_TITLE": "Pas de titre : la ligne n'est pas importée",
+      "INVALID_VALUE": "Certaines valeurs sont invalides et ont été écartées (notes de 1 à 5, code GC, position, URL de vérification http(s), titre de 255 caractères au plus)"
     },
     "change": "{field} : {from} → {to}",
     "empty": "(vide)",
@@ -301,6 +304,19 @@
       "skipped": "Ignorées",
       "finalsSet": "Coordonnées finales",
       "waypoints": "Autres waypoints"
+    },
+    "next": "Suivant",
+    "csv": {
+      "mapping": "Correspondance des colonnes",
+      "help": "Choisissez le champ du puzzle rempli par chaque colonne. Une cellule vide ne remplace jamais une valeur enregistrée.",
+      "column": "Colonne",
+      "samples": "Exemples de valeurs",
+      "field": "Champ",
+      "fieldFor": "Champ pour la colonne {column}",
+      "ignore": "Ignorer",
+      "titleRequired": "Associez une colonne au Titre.",
+      "duplicate": "Chaque champ ne peut être rempli que par une seule colonne.",
+      "empty": "Le fichier CSV n'a aucune ligne de données."
     }
   }
 }

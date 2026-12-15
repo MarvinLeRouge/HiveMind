@@ -167,6 +167,53 @@ describe('usePuzzleStore', () => {
     });
   });
 
+  describe('CSV import', () => {
+    const report = { created: 1, items: [] };
+    const file = new File(['title\nA'], 'puzzles.csv', {
+      type: 'application/vnd.ms-excel',
+    });
+
+    it('previews the file sent as text/csv', async () => {
+      const preview = { columns: ['title'], rows: [{ title: 'A' }] };
+      mockFetch.mockResolvedValueOnce(preview);
+      const store = usePuzzleStore();
+
+      await expect(store.previewCsv('col-1', file)).resolves.toEqual(preview);
+
+      const [url, options] = mockFetch.mock.calls[0]!;
+      expect(url).toMatch(/\/collections\/col-1\/import\/csv\/preview$/);
+      const sent = (options!.body as FormData).get('file') as File;
+      expect(sent.name).toBe('puzzles.csv');
+      expect(sent.type).toBe('text/csv');
+    });
+
+    it('analyzes with the mapping on a dry run without reloading puzzles', async () => {
+      mockFetch.mockResolvedValueOnce(report);
+      const store = usePuzzleStore();
+
+      await store.importCsv('col-1', file, { Name: 'title' }, { dryRun: true });
+
+      const [url, options] = mockFetch.mock.calls[0]!;
+      expect(url).toMatch(/\/import\/csv\?dryRun=true$/);
+      expect((options!.body as FormData).get('mapping')).toBe(
+        JSON.stringify({ Name: 'title' }),
+      );
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('imports, then reloads the puzzle list', async () => {
+      mockFetch
+        .mockResolvedValueOnce(report)
+        .mockResolvedValueOnce([mockPuzzle]);
+      const store = usePuzzleStore();
+
+      await store.importCsv('col-1', file, { title: 'title' });
+
+      expect(mockFetch.mock.calls[0]![0]).toMatch(/\/import\/csv$/);
+      expect(store.puzzles).toEqual([mockPuzzle]);
+    });
+  });
+
   describe('delete', () => {
     it('removes the puzzle from the list and clears current', async () => {
       mockFetch.mockResolvedValueOnce(undefined);

@@ -68,9 +68,9 @@ async function mountPage() {
 
 async function pickFileAndAnalyze(
   wrapper: Awaited<ReturnType<typeof mountPage>>,
+  file = new File(['<gpx/>'], 'caches.gpx'),
 ) {
-  const input = wrapper.find('#gpx-file');
-  const file = new File(['<gpx/>'], 'caches.gpx');
+  const input = wrapper.find('#import-file');
   Object.defineProperty(input.element, 'files', {
     value: [file],
     configurable: true,
@@ -191,6 +191,112 @@ describe('CollectionImportPage', () => {
 
     await pickFileAndAnalyze(wrapper);
     await button(wrapper, 'Choose another file')!.trigger('click');
-    expect(wrapper.find('#gpx-file').exists()).toBe(true);
+    expect(wrapper.find('#import-file').exists()).toBe(true);
+  });
+
+  describe('CSV file', () => {
+    const preview = {
+      columns: ['Name', 'gcCode', 'Notes'],
+      rows: [
+        { Name: 'Puzzle 1', gcCode: 'GC1', Notes: '' },
+        { Name: 'Puzzle 2', gcCode: '', Notes: 'second' },
+      ],
+    };
+    const csvFile = () => new File(['Name,gcCode,Notes'], 'puzzles.CSV');
+    const select = (
+      wrapper: Awaited<ReturnType<typeof mountPage>>,
+      column: string,
+    ) => wrapper.find(`select[aria-label="Field for the column ${column}"]`);
+
+    beforeEach(() => {
+      vi.spyOn(puzzleStore, 'previewCsv').mockResolvedValue(preview);
+      vi.spyOn(puzzleStore, 'importCsv').mockResolvedValue(baseReport);
+    });
+
+    it('shows the mapping screen, pre-filled from the headers, with sample values', async () => {
+      const wrapper = await mountPage();
+      const file = csvFile();
+
+      await pickFileAndAnalyze(wrapper, file);
+
+      expect(puzzleStore.previewCsv).toHaveBeenCalledWith('col-1', file);
+      expect(puzzleStore.importCsv).not.toHaveBeenCalled();
+      expect(
+        (select(wrapper, 'gcCode').element as HTMLSelectElement).value,
+      ).toBe('gcCode');
+      expect((select(wrapper, 'Name').element as HTMLSelectElement).value).toBe(
+        '',
+      );
+      expect(wrapper.text()).toContain('Puzzle 1, Puzzle 2');
+      // Title is required before the analysis
+      expect(button(wrapper, 'Analyze')!.attributes('disabled')).toBeDefined();
+      expect(wrapper.text()).toContain('Map one column to Title');
+    });
+
+    it('analyzes, then imports with the chosen mapping, ignored columns left out', async () => {
+      const wrapper = await mountPage();
+      const file = csvFile();
+      await pickFileAndAnalyze(wrapper, file);
+
+      await select(wrapper, 'Name').setValue('title');
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+
+      const mapping = { Name: 'title', gcCode: 'gcCode' };
+      expect(puzzleStore.importCsv).toHaveBeenCalledWith(
+        'col-1',
+        file,
+        mapping,
+        {
+          dryRun: true,
+        },
+      );
+      const summary = wrapper.find('[data-testid="import-summary"]').text();
+      expect(summary).toContain('To create');
+      expect(summary).not.toContain('Other waypoints');
+
+      await button(wrapper, 'Import')!.trigger('click');
+      await flushPromises();
+      expect(puzzleStore.importCsv).toHaveBeenLastCalledWith(
+        'col-1',
+        file,
+        mapping,
+        { dryRun: false },
+      );
+      expect(wrapper.find('[role="status"]').text()).toContain('Import done.');
+    });
+
+    it('refuses a field mapped from two columns', async () => {
+      const wrapper = await mountPage();
+      await pickFileAndAnalyze(wrapper, csvFile());
+
+      await select(wrapper, 'Name').setValue('title');
+      await select(wrapper, 'Notes').setValue('title');
+
+      expect(button(wrapper, 'Analyze')!.attributes('disabled')).toBeDefined();
+      expect(wrapper.text()).toContain('one column only');
+    });
+
+    it('reports a file without data rows', async () => {
+      vi.mocked(puzzleStore.previewCsv).mockResolvedValue({
+        columns: [],
+        rows: [],
+      });
+      const wrapper = await mountPage();
+
+      await pickFileAndAnalyze(wrapper, csvFile());
+
+      expect(wrapper.find('[role="alert"]').text()).toContain('no data rows');
+      expect(wrapper.find('#import-file').exists()).toBe(true);
+    });
+
+    it('goes back to the file choice from the mapping screen', async () => {
+      const wrapper = await mountPage();
+      await pickFileAndAnalyze(wrapper, csvFile());
+
+      await button(wrapper, 'Choose another file')!.trigger('click');
+
+      expect(wrapper.find('#import-file').exists()).toBe(true);
+    });
   });
 });

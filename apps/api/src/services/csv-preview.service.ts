@@ -19,6 +19,7 @@ export class CsvPreviewService {
     let records: Record<string, string>[];
     try {
       records = parse(csvContent, {
+        bom: true,
         columns: true,
         skip_empty_lines: true,
         trim: true,
