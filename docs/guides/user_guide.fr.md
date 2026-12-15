@@ -58,6 +58,11 @@ templates système ; il n'est lié à aucune collection en particulier.
   voie qui regarde activement quoi sans bloquer personne.
 - Le statut d'un puzzle (ouvert, en cours, résolu, vérifié) est mis à jour
   au fur et à mesure de l'avancement.
+- Une fois les adresses trouvées, la liste des puzzles peut être filtrée et
+  regroupée par pays, région et département, et affichée sur une carte. Les
+  filtres et la vue carte sont conservés dans l'adresse de la page : la vue
+  peut être mise en favori ou partagée par lien. Changer un filtre n'ajoute
+  pas d'entrée à l'historique du navigateur : le bouton retour quitte la page.
 
 ## Notes et tentatives
 

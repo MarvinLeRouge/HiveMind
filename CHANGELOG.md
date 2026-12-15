@@ -201,6 +201,7 @@ Generated automatically from Conventional Commits history.
 - Write the product context (DOCS-001)
 - **roadmap:** Plan the geolocation section (DOCS-002)
 - **roadmap:** Plan the shareable filtered views tasks (DOCS-003)
+- **guide:** Describe the location filters kept in the url (FEAT-016)
 
 ### Features
 
