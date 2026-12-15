@@ -2,17 +2,52 @@ import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import RatingSelect from '../../src/components/RatingSelect.vue';
+import en from '../../src/i18n/locales/en.json';
+import fr from '../../src/i18n/locales/fr.json';
 
 function mountSelect(modelValue: number | null, locale?: string) {
   return mount(RatingSelect, {
     props: { modelValue, id: 'rating', required: true },
     global: locale
-      ? { plugins: [createI18n({ legacy: false, locale })] }
+      ? {
+          plugins: [
+            createI18n({ legacy: false, locale, messages: { en, fr } }),
+          ],
+        }
       : undefined,
   });
 }
 
 describe('RatingSelect', () => {
+  it('takes its accessible name from its label', () => {
+    const wrapper = mount(
+      {
+        components: { RatingSelect },
+        data: () => ({ rating: null }),
+        template:
+          '<label for="difficulty">Difficulty</label><RatingSelect id="difficulty" v-model="rating" />',
+      },
+      { attachTo: document.body },
+    );
+
+    const select = wrapper.find('select').element as HTMLSelectElement;
+    expect([...select.labels].map((l) => l.textContent)).toEqual([
+      'Difficulty',
+    ]);
+    wrapper.unmount();
+  });
+
+  it('keeps a stored value off the 0.5 steps as a labelled choice', () => {
+    const wrapper = mountSelect(2.3, 'fr');
+    const options = wrapper.findAll('option');
+
+    expect(options).toHaveLength(11);
+    expect((wrapper.element as HTMLSelectElement).value).toBe('2.3');
+    expect(wrapper.find('option:checked').text()).toBe(
+      '2,3 (ancienne valeur, à corriger)',
+    );
+  });
+
   it('offers an empty choice then 1 to 5 by steps of 0.5', () => {
     const wrapper = mountSelect(null);
     const options = wrapper.findAll('option');

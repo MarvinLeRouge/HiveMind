@@ -741,8 +741,13 @@ async function handleSaveEdit() {
       description: f.description || null,
       checkerUrl: f.checkerUrl || null,
       gcCode: f.gcCode || null,
-      difficulty: f.difficulty,
-      terrain: f.terrain,
+      // Only send a changed rating: one stored off the 0.5 steps is refused if resent
+      ...(f.difficulty !== (current.value?.difficulty ?? null)
+        ? { difficulty: f.difficulty }
+        : {}),
+      ...(f.terrain !== (current.value?.terrain ?? null)
+        ? { terrain: f.terrain }
+        : {}),
       // Only send a changed position: re-parsing the displayed text would round it
       ...(f.coords !== formatCoords(current.value?.lat, current.value?.lon)
         ? { coords: f.coords || null }

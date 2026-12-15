@@ -365,6 +365,26 @@ describe('PATCH /collections/:id/puzzles/:pid', () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it('keeps an off-step rating stored before the 0.5 rule when another field is edited', async () => {
+    const collectionId = await createCollection(userToken);
+    const puzzleId = (await createPuzzle(userToken, collectionId)).json()
+      .id as string;
+    await prisma.puzzle.update({
+      where: { id: puzzleId },
+      data: { difficulty: 2.3 },
+    });
+
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/collections/${collectionId}/puzzles/${puzzleId}`,
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { title: 'Renamed' },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ title: 'Renamed', difficulty: 2.3 });
+  });
+
   it('returns 400 for an empty body', async () => {
     const collectionId = await createCollection(userToken);
     const puzzleId = (await createPuzzle(userToken, collectionId)).json()

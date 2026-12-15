@@ -972,6 +972,32 @@ describe('PuzzleDetailPage interactions', () => {
     );
   });
 
+  it('keeps an off-step rating stored before the 0.5 rule untouched on save', async () => {
+    const { wrapper, puzzleStore } = await mountPage();
+    puzzleStore.current = {
+      ...puzzleStore.current!,
+      difficulty: 2.3,
+      terrain: 2.3,
+    };
+    vi.spyOn(puzzleStore, 'update').mockResolvedValue();
+    await openEditForm(wrapper);
+
+    const difficulty = wrapper.find('#edit-difficulty');
+    expect((difficulty.element as HTMLSelectElement).value).toBe('2.3');
+    expect(difficulty.find('option:checked').text()).toBe(
+      '2.3 (old value, to correct)',
+    );
+
+    await wrapper.find('#edit-title').setValue('Renamed');
+    await wrapper.find('#edit-terrain').setValue('2.5');
+    await wrapper.find('form[aria-label="Edit puzzle"]').trigger('submit');
+    await flushPromises();
+
+    const payload = vi.mocked(puzzleStore.update).mock.calls[0]![2];
+    expect(payload).toMatchObject({ title: 'Renamed', terrain: 2.5 });
+    expect(payload).not.toHaveProperty('difficulty');
+  });
+
   it('makes the position required in the edit form when the puzzle has a GC code', async () => {
     const { wrapper, puzzleStore } = await mountPage();
     puzzleStore.current = { ...puzzleStore.current!, gcCode: 'GC1' };

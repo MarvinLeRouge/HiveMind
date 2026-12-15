@@ -143,6 +143,7 @@
     "descriptionPlaceholder": "Brief description…",
     "checkerUrlPlaceholder": "https://… (optional)",
     "gcCodePlaceholder": "GC12345",
+    "legacyRating": "{value} (old value, to correct)",
     "coordsPlaceholder": "N 48° 51.500 E 002° 21.000",
     "coordsMissing": "Coordinates missing (required for a geocache)",
     "status": {
