@@ -91,6 +91,31 @@ describe('GpxImportService.import', () => {
     ]);
   });
 
+  it('leaves out ratings not on a 0.5 step or out of 1..5 and reports them', async () => {
+    const repo = makeRepo();
+    const report = await new GpxImportService(repo).import('col-1', {
+      caches: [
+        cache({ difficulty: 2.3, terrain: 6 }),
+        cache({ gcCode: 'GC2', difficulty: 4.5, terrain: 1 }),
+      ],
+      skippedWaypoints: 0,
+    });
+
+    const [first, second] = writesOf(repo).create;
+    expect(first).not.toHaveProperty('difficulty');
+    expect(first).not.toHaveProperty('terrain');
+    expect(second).toMatchObject({ difficulty: 4.5, terrain: 1 });
+    expect(report.blocking).toBe(false);
+    expect(report.items[0]!.problems).toEqual([
+      {
+        code: 'INVALID_VALUE',
+        blocking: false,
+        message: 'Invalid values left out: difficulty, terrain',
+      },
+    ]);
+    expect(report.items[1]!.problems).toEqual([]);
+  });
+
   it('refreshes a puzzle matched by GC code without touching its status or finals', async () => {
     const repo = makeRepo([existing({})]);
     const report = await new GpxImportService(repo).import('col-1', {

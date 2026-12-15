@@ -82,7 +82,7 @@
 - [x] FIX-008 - Show the address without a page reload: the puzzle page reloads the puzzle every 3 s (at most 20 times) while its geocoding is pending
 - [x] FIX-009 - Decode numeric character references in GPX files (c:geo writes emojis as `&#127907;`, titles showed them raw)
 - [x] DOCS-003 - Plan the shareable filtered views tasks (FEAT-016, FIX-010)
-- [ ] FIX-010 - Difficulty/terrain inputs independent of the browser locale (select 1 to 5 by 0.5, locale-formatted labels, API enforces 0.5 steps)
+- [x] FIX-010 - Difficulty/terrain inputs independent of the browser locale (select 1 to 5 by 0.5, locale-formatted labels, API enforces 0.5 steps)
 
 ## Section 6 - Geolocation
 

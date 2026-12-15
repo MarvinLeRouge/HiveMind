@@ -71,6 +71,8 @@ Generated automatically from Conventional Commits history.
 - **web:** Show the geocoded address without a page reload (FIX-008)
 - **import:** Decode numeric character references in GPX files (FIX-009)
 - **import:** Validate csv values and skip repeated titles (FEAT-015)
+- **web:** Make rating inputs independent of the browser locale (FIX-010)
+- **web:** Keep editing puzzles with an off-step rating (FIX-010)
 
 ### Chores
 

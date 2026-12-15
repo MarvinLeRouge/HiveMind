@@ -143,7 +143,7 @@
     "descriptionPlaceholder": "Brève description…",
     "checkerUrlPlaceholder": "https://… (facultatif)",
     "gcCodePlaceholder": "GC12345",
-    "ratingPlaceholder": "ex. 2,5",
+    "legacyRating": "{value} (ancienne valeur, à corriger)",
     "coordsPlaceholder": "N 48° 51.500 E 002° 21.000",
     "coordsMissing": "Coordonnées manquantes (obligatoires pour une géocache)",
     "status": {
@@ -293,7 +293,7 @@
       "GC_WITHOUT_POSITION": "Un code GC exige une position",
       "ADVENTURE_LAB": "Adventure Lab : ce n'est pas une énigme, elle n'est pas importée",
       "MISSING_TITLE": "Pas de titre : la ligne n'est pas importée",
-      "INVALID_VALUE": "Certaines valeurs sont invalides et ont été écartées (notes de 1 à 5, code GC, position, URL de vérification http(s), titre de 255 caractères au plus)"
+      "INVALID_VALUE": "Certaines valeurs sont invalides et ont été écartées (notes de 1 à 5 par pas de 0,5, code GC, position, URL de vérification http(s), titre de 255 caractères au plus)"
     },
     "change": "{field} : {from} → {to}",
     "empty": "(vide)",

@@ -55,6 +55,10 @@ type RawWaypoint = {
 /** A geocaching.com cache code, such as GC1A2B3. */
 export const GC_CODE = /^GC[0-9A-Z]+$/i;
 
+/** True for a difficulty or terrain rating: 1 to 5 by steps of 0.5, as on the puzzle routes. */
+export const isRating = (n: number): boolean =>
+  n >= 1 && n <= 5 && Number.isInteger(n * 2);
+
 const text = (v: unknown): string => (v == null ? '' : String(v).trim());
 
 function num(v: unknown): number | undefined {

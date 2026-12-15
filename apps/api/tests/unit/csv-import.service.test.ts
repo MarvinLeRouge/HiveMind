@@ -156,6 +156,26 @@ describe('CsvImportService.import', () => {
     expect(report.items[2]!.problems).toEqual([]);
   });
 
+  it('ignores ratings not on a 0.5 step and reports them', async () => {
+    const repo = makeRepo();
+    const report = await new CsvImportService(repo).import(
+      collectionId,
+      'title,d,t\nA,2.3,"2,5"',
+      { title: 'title', d: 'difficulty', t: 'terrain' },
+    );
+
+    const [a] = writesOf(repo).create;
+    expect(a).not.toHaveProperty('difficulty');
+    expect(a).toMatchObject({ terrain: 2.5 });
+    expect(report.items[0]!.problems).toEqual([
+      expect.objectContaining({
+        code: 'INVALID_VALUE',
+        blocking: false,
+        message: 'Invalid values left out: difficulty',
+      }),
+    ]);
+  });
+
   it('ignores a GC code that is not one and reports it', async () => {
     const repo = makeRepo();
     const report = await new CsvImportService(repo).import(
