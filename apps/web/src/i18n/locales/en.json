@@ -143,7 +143,6 @@
     "descriptionPlaceholder": "Brief description…",
     "checkerUrlPlaceholder": "https://… (optional)",
     "gcCodePlaceholder": "GC12345",
-    "ratingPlaceholder": "e.g. 2.5",
     "coordsPlaceholder": "N 48° 51.500 E 002° 21.000",
     "coordsMissing": "Coordinates missing (required for a geocache)",
     "status": {
@@ -293,7 +292,7 @@
       "GC_WITHOUT_POSITION": "A GC code needs a position",
       "ADVENTURE_LAB": "Adventure Lab: not a puzzle, not imported",
       "MISSING_TITLE": "No title: the row is not imported",
-      "INVALID_VALUE": "Some values are invalid and were left out (ratings 1 to 5, GC code, position, http(s) checker URL, title up to 255 characters)"
+      "INVALID_VALUE": "Some values are invalid and were left out (ratings 1 to 5 by steps of 0.5, GC code, position, http(s) checker URL, title up to 255 characters)"
     },
     "change": "{field}: {from} → {to}",
     "empty": "(empty)",

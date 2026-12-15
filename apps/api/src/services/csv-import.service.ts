@@ -3,10 +3,11 @@ import type { PuzzleRepository } from '../repositories/puzzle.repository.js';
 import { parseCoords } from '../lib/coords.js';
 import {
   GpxImportService,
+  invalidValueProblem,
   type GpxImportReport,
   type ImportItem,
 } from './gpx-import.service.js';
-import { GC_CODE, type ParsedCache } from './gpx-parser.service.js';
+import { GC_CODE, isRating, type ParsedCache } from './gpx-parser.service.js';
 
 /** Puzzle fields a CSV column can be mapped to. */
 export const CSV_FIELDS = [
@@ -104,7 +105,9 @@ export class CsvImportService {
       const item = imported(parsed)
         ? planned.next().value!
         : skippedItem(i + 1, parsed.row.title);
-      if (parsed.invalid.length) item.problems.push(invalidProblem(parsed));
+      if (parsed.invalid.length) {
+        item.problems.push(invalidValueProblem(parsed.invalid));
+      }
       return item;
     });
     return report;
@@ -121,10 +124,8 @@ interface CsvRow {
 function isValid(field: CsvField, raw: string): boolean {
   switch (field) {
     case 'difficulty':
-    case 'terrain': {
-      const n = Number(raw.replace(',', '.'));
-      return Number.isFinite(n) && n >= 1 && n <= 5;
-    }
+    case 'terrain':
+      return isRating(Number(raw.replace(',', '.')));
     case 'title':
       return raw.length <= MAX_TITLE_LENGTH;
     case 'gcCode':
@@ -164,14 +165,6 @@ function toParsedCache(
     }
   }
   return { row, invalid };
-}
-
-function invalidProblem({ invalid }: CsvRow): ImportItem['problems'][number] {
-  return {
-    code: 'INVALID_VALUE',
-    blocking: false,
-    message: `Invalid values left out: ${invalid.join(', ')}`,
-  };
 }
 
 /** Report line of a row that is not imported: no title, or a title too long. */

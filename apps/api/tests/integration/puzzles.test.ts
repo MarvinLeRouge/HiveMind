@@ -172,6 +172,22 @@ describe('POST /collections/:id/puzzles', () => {
     expect(res.json().message).toMatch(/Invalid coordinates/);
   });
 
+  it('accepts ratings by steps of 0.5 and returns 400 otherwise', async () => {
+    const collectionId = await createCollection(userToken);
+    const post = (difficulty: number) =>
+      app.inject({
+        method: 'POST',
+        url: `/collections/${collectionId}/puzzles`,
+        headers: { authorization: `Bearer ${userToken}` },
+        payload: { title: `Cache ${difficulty}`, difficulty, terrain: 1.5 },
+      });
+
+    const ok = await post(2.5);
+    expect(ok.statusCode).toBe(201);
+    expect(ok.json()).toMatchObject({ difficulty: 2.5, terrain: 1.5 });
+    expect((await post(2.3)).statusCode).toBe(400);
+  });
+
   it('auto-increments sortOrder for subsequent puzzles', async () => {
     const collectionId = await createCollection(userToken);
     await createPuzzle(userToken, collectionId, 'Puzzle A');
@@ -332,6 +348,21 @@ describe('PATCH /collections/:id/puzzles/:pid', () => {
     });
 
     expect(res.statusCode).toBe(422);
+  });
+
+  it('returns 400 for a rating not on a 0.5 step', async () => {
+    const collectionId = await createCollection(userToken);
+    const puzzleId = (await createPuzzle(userToken, collectionId)).json()
+      .id as string;
+
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/collections/${collectionId}/puzzles/${puzzleId}`,
+      headers: { authorization: `Bearer ${userToken}` },
+      payload: { terrain: 4.2 },
+    });
+
+    expect(res.statusCode).toBe(400);
   });
 
   it('returns 400 for an empty body', async () => {

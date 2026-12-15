@@ -18,14 +18,17 @@ export const reorderBodySchema = z.object({
     .min(1),
 });
 
+/** Difficulty or terrain rating: 1 to 5 by steps of 0.5. */
+const rating = z.number().min(1).max(5).multipleOf(0.5);
+
 /** Request body for creating a puzzle. */
 export const createPuzzleBodySchema = z.object({
   title: z.string().min(1).max(255),
   description: z.string().optional(),
   checkerUrl: z.string().url().optional(),
   gcCode: z.string().optional(),
-  difficulty: z.number().min(1).max(5).optional(),
-  terrain: z.number().min(1).max(5).optional(),
+  difficulty: rating.optional(),
+  terrain: rating.optional(),
   coords: z
     .string()
     .optional()
@@ -45,8 +48,8 @@ export const updatePuzzleBodySchema = z
     status: z.enum(['open', 'in_progress', 'solved', 'verified']).optional(),
     checkerUrl: z.string().url().nullable().optional(),
     gcCode: z.string().nullable().optional(),
-    difficulty: z.number().min(1).max(5).nullable().optional(),
-    terrain: z.number().min(1).max(5).nullable().optional(),
+    difficulty: rating.nullable().optional(),
+    terrain: rating.nullable().optional(),
     coords: z
       .string()
       .nullable()

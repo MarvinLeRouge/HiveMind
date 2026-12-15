@@ -236,16 +236,10 @@
                     >*</span
                   >
                 </label>
-                <input
+                <RatingSelect
                   id="new-difficulty"
-                  v-model.number="newForm.difficulty"
-                  type="number"
-                  min="1"
-                  max="5"
-                  step="0.5"
+                  v-model="newForm.difficulty"
                   :required="template.difficultyMode === 'required'"
-                  :placeholder="t('puzzle.ratingPlaceholder')"
-                  class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
                 />
               </div>
 
@@ -261,16 +255,10 @@
                     >*</span
                   >
                 </label>
-                <input
+                <RatingSelect
                   id="new-terrain"
-                  v-model.number="newForm.terrain"
-                  type="number"
-                  min="1"
-                  max="5"
-                  step="0.5"
+                  v-model="newForm.terrain"
                   :required="template.terrainMode === 'required'"
-                  :placeholder="t('puzzle.ratingPlaceholder')"
-                  class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
                 />
               </div>
 
@@ -660,6 +648,7 @@ import PuzzleStatusBadge from '@/components/PuzzleStatusBadge.vue';
 import MembersPanel from '@/components/MembersPanel.vue';
 import AppSpinner from '@/components/AppSpinner.vue';
 import AppErrorBanner from '@/components/AppErrorBanner.vue';
+import RatingSelect from '@/components/RatingSelect.vue';
 import {
   LOCATION_QUERY_KEYS,
   parseLocationQuery,

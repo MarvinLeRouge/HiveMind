@@ -471,7 +471,7 @@ describe('PuzzleDetailPage', () => {
       lat: 48.858333,
       lon: 2.35,
       difficulty: 3.0,
-      terrain: 2.0,
+      terrain: 2.5,
       hint: 'Look under the stone',
       spoiler: 'The answer is 42',
     };
@@ -485,8 +485,8 @@ describe('PuzzleDetailPage', () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain('N 48° 51.500 E 002° 21.000');
-    expect(wrapper.text()).toContain('3 / 5');
-    expect(wrapper.text()).toContain('2 / 5');
+    expect(wrapper.text()).toContain('3.0 / 5');
+    expect(wrapper.text()).toContain('2.5 / 5');
     expect(wrapper.text()).toContain('Look under the stone');
     expect(wrapper.text()).toContain('Show spoiler');
   });
@@ -948,6 +948,28 @@ describe('PuzzleDetailPage interactions', () => {
       spoiler: 'Under the rock',
     });
     expect(wrapper.find('form[aria-label="Edit puzzle"]').exists()).toBe(false);
+  });
+
+  it('sends null for a cleared rating and the chosen step otherwise', async () => {
+    const { wrapper, puzzleStore } = await mountPage();
+    puzzleStore.current = {
+      ...puzzleStore.current!,
+      difficulty: 3,
+      terrain: 2,
+    };
+    vi.spyOn(puzzleStore, 'update').mockResolvedValue();
+    await openEditForm(wrapper);
+
+    await wrapper.find('#edit-difficulty').setValue('');
+    await wrapper.find('#edit-terrain').setValue('2.5');
+    await wrapper.find('form[aria-label="Edit puzzle"]').trigger('submit');
+    await flushPromises();
+
+    expect(puzzleStore.update).toHaveBeenCalledWith(
+      'col-1',
+      'pzl-1',
+      expect.objectContaining({ difficulty: null, terrain: 2.5 }),
+    );
   });
 
   it('makes the position required in the edit form when the puzzle has a GC code', async () => {

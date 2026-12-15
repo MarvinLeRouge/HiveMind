@@ -6,7 +6,11 @@ import type {
   PuzzleRow,
   UpdatePuzzleData,
 } from '../repositories/puzzle.repository.js';
-import type { ParsedCache, ParsedGpx } from './gpx-parser.service.js';
+import {
+  isRating,
+  type ParsedCache,
+  type ParsedGpx,
+} from './gpx-parser.service.js';
 import { inspectImportFieldModes } from '../lib/field-modes.js';
 import { distanceMeters, type LatLon } from '../lib/coords.js';
 import { geoQueueFields } from '../lib/geo-queue.js';
@@ -104,6 +108,8 @@ const SAME_POINT_M = 5;
  * - Template field modes apply: disabled fields are dropped and reported. A
  *   missing required field, or a GC code without a position, blocks the import,
  *   unless the matched puzzle already stores it.
+ * - A rating outside 1 to 5 or off a 0.5 step is left out and reported, as the
+ *   puzzle routes refuse it.
  *
  * The analysis and the import share the same plan, so the report of a dry run is
  * what the import writes; all writes happen in one transaction.
@@ -173,9 +179,10 @@ export class GpxImportService {
         statusCode: 404,
       });
     }
+    const checked = parsed.caches.map(dropInvalidRatings);
     const { rows, ignoredFields, missing } = inspectImportFieldModes(
       modes,
-      parsed.caches,
+      checked.map(({ row }) => row),
     );
     report.ignoredFields = ignoredFields;
     const coordsEnabled = modes.coordsMode !== 'disabled';
@@ -202,6 +209,8 @@ export class GpxImportService {
         problems: [],
       };
       report.items.push(item);
+      const { invalid } = checked[i]!;
+      if (invalid.length) item.problems.push(invalidValueProblem(invalid));
 
       const [seen, key] = row.gcCode
         ? [seenGcCodes, row.gcCode]
@@ -301,6 +310,29 @@ function hasStored(match: PuzzleRow | undefined, field: string): boolean {
   const value =
     field === 'coords' ? match.lat : match[field as keyof PuzzleRow];
   return value != null && value !== '';
+}
+
+/** Non-blocking problem listing the fields whose value was refused and left out. */
+export function invalidValueProblem(fields: string[]): ImportProblem {
+  return {
+    code: 'INVALID_VALUE',
+    blocking: false,
+    message: `Invalid values left out: ${fields.join(', ')}`,
+  };
+}
+
+/** Copy of a cache without the ratings the puzzle routes refuse, and their names. */
+function dropInvalidRatings(cache: ParsedCache): {
+  row: ParsedCache;
+  invalid: string[];
+} {
+  const row = { ...cache };
+  const invalid = (['difficulty', 'terrain'] as const).filter((field) => {
+    const value = row[field];
+    return value !== undefined && !isRating(value);
+  });
+  for (const field of invalid) delete row[field];
+  return { row, invalid };
 }
 
 /** One 400 error listing the blocking problems, grouped by kind. */

@@ -84,9 +84,9 @@ masse dans une collection :
   indique ensuite ce que ferait chaque ligne : une ligne qui correspond à un
   puzzle existant (par code GC, ou par titre pour les puzzles sans code) le
   met à jour au lieu de créer un doublon, et une cellule vide ne remplace
-  jamais une valeur enregistrée. Les valeurs invalides (notes hors de 1 à 5,
-  code GC, position ou URL de vérification mal formés) sont écartées et
-  signalées. Rien n'est écrit avant votre confirmation.
+  jamais une valeur enregistrée. Les valeurs invalides (notes hors de 1 à 5 ou
+  hors des pas de 0,5, code GC, position ou URL de vérification mal formés)
+  sont écartées et signalées. Rien n'est écrit avant votre confirmation.
 
 ## Astuces
 

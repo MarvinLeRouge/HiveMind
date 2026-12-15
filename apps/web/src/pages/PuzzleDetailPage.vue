@@ -104,13 +104,13 @@
             <span class="font-medium text-muted-foreground">{{
               t('puzzle.difficulty')
             }}</span>
-            <p>{{ current.difficulty }} / 5</p>
+            <p>{{ formatRating(current.difficulty, locale) }} / 5</p>
           </div>
           <div v-if="current.terrain != null">
             <span class="font-medium text-muted-foreground">{{
               t('puzzle.terrain')
             }}</span>
-            <p>{{ current.terrain }} / 5</p>
+            <p>{{ formatRating(current.terrain, locale) }} / 5</p>
           </div>
           <div v-if="current.checkerUrl">
             <span class="font-medium text-muted-foreground">{{
@@ -237,15 +237,10 @@
                 >*</span
               >
             </label>
-            <input
+            <RatingSelect
               id="edit-difficulty"
-              v-model.number="editForm.difficulty"
-              type="number"
-              min="1"
-              max="5"
-              step="0.5"
+              v-model="editForm.difficulty"
               :required="template.difficultyMode === 'required'"
-              class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
             />
           </div>
 
@@ -258,15 +253,10 @@
                 >*</span
               >
             </label>
-            <input
+            <RatingSelect
               id="edit-terrain"
-              v-model.number="editForm.terrain"
-              type="number"
-              min="1"
-              max="5"
-              step="0.5"
+              v-model="editForm.terrain"
               :required="template.terrainMode === 'required'"
-              class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
             />
           </div>
 
@@ -601,13 +591,15 @@ import { useToastStore } from '@/stores/toast';
 import PuzzleStatusBadge from '@/components/PuzzleStatusBadge.vue';
 import AppSpinner from '@/components/AppSpinner.vue';
 import AppErrorBanner from '@/components/AppErrorBanner.vue';
+import RatingSelect from '@/components/RatingSelect.vue';
 import FinalCoordsPanel from '@/components/FinalCoordsPanel.vue';
 import GeoAddress from '@/components/GeoAddress.vue';
 import { STATUS_NEXT } from '@/types/puzzle';
 import { formatCoords } from '@/lib/coords';
+import { formatRating } from '@/lib/rating';
 import type { Note } from '@/types/note';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const collectionId = route.params.id as string;
 const puzzleId = route.params.pid as string;
