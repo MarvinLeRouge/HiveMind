@@ -199,6 +199,7 @@ Generated automatically from Conventional Commits history.
 - Align readme tagline with repository description
 - Write the product context (DOCS-001)
 - **roadmap:** Plan the geolocation section (DOCS-002)
+- **roadmap:** Plan the shareable filtered views tasks (DOCS-003)
 
 ### Features
 

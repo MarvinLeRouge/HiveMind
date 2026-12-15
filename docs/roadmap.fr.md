@@ -81,6 +81,8 @@
 - [x] FIX-007 - Limiter le bouton Save du test e2e des notes à la liste des notes (conflit strict mode avec le bouton Save des coordonnées finales, E2E rouge sur main après FEAT-004)
 - [x] FIX-008 - Afficher l'adresse sans recharger la page : la page du puzzle le recharge toutes les 3 s (20 fois au plus) tant que son géocodage est en attente
 - [x] FIX-009 - Décoder les références de caractères numériques des fichiers GPX (c:geo écrit les émojis sous la forme `&#127907;`, les titres les affichaient tels quels)
+- [x] DOCS-003 - Planifier les tâches des vues filtrées partageables (FEAT-016, FIX-010)
+- [ ] FIX-010 - Champs difficulté/terrain indépendants de la langue du navigateur (liste de 1 à 5 par pas de 0,5, libellés formatés selon la langue, l'API impose des pas de 0,5)
 
 ## Section 6 - Géolocalisation
 
@@ -99,3 +101,4 @@
 - [x] FEAT-013 - Analyse de l'import GPX : mode à blanc renvoyant un rapport par puzzle (nouveau, mis à jour avec ses changements, inchangé, problème avec sa raison), doublons détectés dans le fichier
 - [x] FEAT-014 - Écran d'import GPX sur la page de la collection (propriétaire) : dépôt du fichier, rapport d'analyse, confirmation
 - [x] FEAT-015 - Import CSV : écran de correspondance des colonnes et mise à jour des puzzles existants au lieu de doublons (priorité basse)
+- [ ] FEAT-016 - Filtres de localisation et vue carte conservés dans l'URL (favoris, partage)
