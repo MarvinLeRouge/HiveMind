@@ -81,6 +81,12 @@ Modified files:
 - apps/api/tests/unit/puzzle.service.test.ts - add validation tests
 ```
 
+## Pull requests
+
+- Titre : `type(scope): summary (TYPE-NNN)`, le résumé Conventional Commits suivi de l'ID de tâche de la roadmap, 72 caractères maximum.
+- Description : les sections de `.github/pull_request_template.md`, dans l'ordre : `Summary`, `After merge` (seulement s'il y a des étapes manuelles), `Test plan`.
+- Une tâche par pull request.
+
 ## Style de code
 
 - **TypeScript strict mode** - pas de `any`, pas de `@ts-ignore`

@@ -83,6 +83,7 @@
 - [x] FIX-009 - Décoder les références de caractères numériques des fichiers GPX (c:geo écrit les émojis sous la forme `&#127907;`, les titres les affichaient tels quels)
 - [x] DOCS-003 - Planifier les tâches des vues filtrées partageables (FEAT-016, FIX-010)
 - [x] FIX-010 - Champs difficulté/terrain indépendants de la langue du navigateur (liste de 1 à 5 par pas de 0,5, libellés formatés selon la langue, l'API impose des pas de 0,5)
+- [x] CHORE-011 - Modèle de pull request standard et règle de titre de PR dans CONTRIBUTING
 
 ## Section 6 - Géolocalisation
 
