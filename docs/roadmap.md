@@ -83,6 +83,7 @@
 - [x] FIX-009 - Decode numeric character references in GPX files (c:geo writes emojis as `&#127907;`, titles showed them raw)
 - [x] DOCS-003 - Plan the shareable filtered views tasks (FEAT-016, FIX-010)
 - [x] FIX-010 - Difficulty/terrain inputs independent of the browser locale (select 1 to 5 by 0.5, locale-formatted labels, API enforces 0.5 steps)
+- [x] CHORE-011 - Standard pull request template and PR title rule in CONTRIBUTING
 
 ## Section 6 - Geolocation
 

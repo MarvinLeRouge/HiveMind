@@ -167,6 +167,7 @@ Generated automatically from Conventional Commits history.
 - **deps:** Bump @fastify/swagger-ui from 5.2.5 to 6.1.5
 - **changelog:** Update CHANGELOG.md
 - Retrigger CI after the GitHub Actions outage
+- **github:** Adopt the standard pull request template (CHORE-011)
 
 ### Documentation
 
