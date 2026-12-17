@@ -168,6 +168,7 @@ Generated automatically from Conventional Commits history.
 - **changelog:** Update CHANGELOG.md
 - Retrigger CI after the GitHub Actions outage
 - **github:** Adopt the standard pull request template (CHORE-011)
+- **deps:** Bump actions/setup-node
 
 ### Documentation
 
