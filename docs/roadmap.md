@@ -85,6 +85,7 @@
 - [x] FIX-010 - Difficulty/terrain inputs independent of the browser locale (select 1 to 5 by 0.5, locale-formatted labels, API enforces 0.5 steps)
 - [x] CHORE-011 - Standard pull request template and PR title rule in CONTRIBUTING
 - [x] CHORE-012 - Dependabot waits 7 days before proposing a newly published version (`cooldown` on every ecosystem), against malicious or unstable releases pulled in on day one; security updates are not delayed
+- [x] FIX-011 - Attempt form test submits through `trigger('submit')`: jsdom 31.3 follows the spec and never submits a form outside the document, so `requestSubmit()` broke the Dependabot npm update
 
 ## Section 6 - Geolocation
 

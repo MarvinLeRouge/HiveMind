@@ -1205,10 +1205,8 @@ describe('PuzzleDetailPage interactions', () => {
     await wrapper.find('#attempt-value').setValue('N 48 E 2');
     await wrapper.find('#attempt-result').setValue('true');
     await wrapper.find('#attempt-comment').setValue('Checker said yes');
-    await wrapper
-      .find('#attempt-value')
-      .element.closest('form')!
-      .requestSubmit();
+    // trigger, not requestSubmit: jsdom 31.3 follows the spec, a form outside the document never submits
+    await wrapper.find('form[aria-label="Record attempt"]').trigger('submit');
     await flushPromises();
 
     expect(attemptStore.add).toHaveBeenCalledWith('pzl-1', {
