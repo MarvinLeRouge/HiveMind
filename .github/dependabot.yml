@@ -8,6 +8,8 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     ignore:
       # TypeScript 7 is not supported by typescript-eslint yet: lift once it is
       - dependency-name: "typescript"
@@ -37,6 +39,8 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     ignore:
       # Node majors follow package.json engines and CI node-version, changed together on purpose
       - dependency-name: "node"
@@ -51,6 +55,8 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     groups:
       # One weekly PR for every action bump, majors included
       actions:
