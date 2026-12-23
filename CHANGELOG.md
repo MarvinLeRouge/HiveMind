@@ -73,6 +73,7 @@ Generated automatically from Conventional Commits history.
 - **import:** Validate csv values and skip repeated titles (FEAT-015)
 - **web:** Make rating inputs independent of the browser locale (FIX-010)
 - **web:** Keep editing puzzles with an off-step rating (FIX-010)
+- **web:** Submit the attempt form test through trigger (FIX-011)
 
 ### Chores
 
@@ -168,6 +169,8 @@ Generated automatically from Conventional Commits history.
 - **changelog:** Update CHANGELOG.md
 - Retrigger CI after the GitHub Actions outage
 - **github:** Adopt the standard pull request template (CHORE-011)
+- **deps:** Bump actions/setup-node
+- **deps:** Wait 7 days before proposing new versions (CHORE-012)
 
 ### Documentation
 
