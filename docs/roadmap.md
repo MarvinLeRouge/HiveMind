@@ -86,6 +86,7 @@
 - [x] CHORE-011 - Standard pull request template and PR title rule in CONTRIBUTING
 - [x] CHORE-012 - Dependabot waits 7 days before proposing a newly published version (`cooldown` on every ecosystem), against malicious or unstable releases pulled in on day one; security updates are not delayed
 - [x] FIX-011 - Attempt form test submits through `trigger('submit')`: jsdom 31.3 follows the spec and never submits a form outside the document, so `requestSubmit()` broke the Dependabot npm update
+- [x] DOCS-004 - Align the README introduction with the other portfolio projects (language menu, title, tagline, stack and quality badges, Concept) and restore the missing accents of the French README
 
 ## Section 6 - Geolocation
 
