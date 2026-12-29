@@ -207,6 +207,7 @@ Generated automatically from Conventional Commits history.
 - **roadmap:** Plan the geolocation section (DOCS-002)
 - **roadmap:** Plan the shareable filtered views tasks (DOCS-003)
 - **guide:** Describe the location filters kept in the url (FEAT-016)
+- **readme:** Align introduction with the portfolio
 
 ### Features
 

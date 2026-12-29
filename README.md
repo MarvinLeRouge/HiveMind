@@ -1,23 +1,21 @@
 [🇫🇷 Version française](README.fr.md) | 🇬🇧 English version
 
-# HiveMind
+---
+
+# 🐝 HiveMind
 
 > *Collaborative platform for solving puzzle collections asynchronously: shared collections, per-collection roles, notes and immutable attempts, GPX and CSV import. Fastify and TypeScript API, PostgreSQL with Prisma, Vue.js frontend.*
 
-[![Status](https://img.shields.io/badge/status-production-brightgreen)](https://github.com/MarvinLeRouge/HiveMind)
-[![CI](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/ci.yml/badge.svg)](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/ci.yml)
-[![E2E](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/e2e.yml/badge.svg)](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/e2e.yml)
-[![CD](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/build-push-deploy.yml/badge.svg)](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/build-push-deploy.yml)
-[![Node.js](https://img.shields.io/badge/node-26%20LTS-brightgreen?logo=node.js)](https://nodejs.org)
-[![Fastify](https://img.shields.io/badge/fastify-5-black?logo=fastify)](https://fastify.dev)
-[![Vue.js](https://img.shields.io/badge/vue-3-42b883?logo=vue.js)](https://vuejs.org)
-[![PostgreSQL](https://img.shields.io/badge/postgresql-16-336791?logo=postgresql)](https://www.postgresql.org)
-[![Backend coverage](https://img.shields.io/codecov/c/github/MarvinLeRouge/HiveMind/main?flag=backend&label=backend&logo=codecov)](https://app.codecov.io/gh/MarvinLeRouge/HiveMind)
-[![Frontend coverage](https://img.shields.io/codecov/c/github/MarvinLeRouge/HiveMind/main?flag=frontend&label=frontend&logo=codecov)](https://app.codecov.io/gh/MarvinLeRouge/HiveMind)
-![Tests](https://img.shields.io/badge/Tests-546%20passing-brightgreen)
+![Node.js](https://img.shields.io/badge/Node.js-26-5FA04E?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
+![Vue.js](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vuedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+[![CI](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/ci.yml/badge.svg)](https://github.com/MarvinLeRouge/HiveMind/actions)
+[![Backend coverage](https://img.shields.io/codecov/c/github/MarvinLeRouge/HiveMind?flag=backend&label=backend&logo=codecov)](https://app.codecov.io/gh/MarvinLeRouge/HiveMind)
+[![Frontend coverage](https://img.shields.io/codecov/c/github/MarvinLeRouge/HiveMind?flag=frontend&label=frontend&logo=codecov)](https://app.codecov.io/gh/MarvinLeRouge/HiveMind)
 [![License](https://img.shields.io/github/license/MarvinLeRouge/HiveMind?cacheSeconds=3600)](LICENSE)
-
----
 
 ## Concept
 
