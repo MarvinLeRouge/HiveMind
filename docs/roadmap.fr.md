@@ -87,6 +87,7 @@
 - [x] CHORE-012 - Dependabot attend 7 jours avant de proposer une version tout juste publiée (`cooldown` sur chaque écosystème), contre les versions malveillantes ou instables reprises dès le premier jour ; les mises à jour de sécurité ne sont pas retardées
 - [x] FIX-011 - Le test du formulaire de tentative soumet via `trigger('submit')` : jsdom 31.3 suit la spec et ne soumet jamais un formulaire hors du document, donc `requestSubmit()` cassait la mise à jour npm Dependabot
 - [x] DOCS-004 - Aligner l'introduction du README sur les autres projets du portfolio (menu de langue, titre, accroche, badges de stack et de qualité, Concept) et rétablir les accents manquants du README français
+- [x] DOCS-005 - Aligner les sections du README sur les autres projets du portfolio (noms, ordre, un pictogramme par section) et corriger les commandes d'installation locale (génération du client Prisma, version de Prisma du projet)
 
 ## Section 6 - Géolocalisation
 

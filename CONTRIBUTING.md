@@ -19,9 +19,10 @@ cd HiveMind
 pnpm install
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
+pnpm --filter api exec prisma generate
 docker compose up -d
-docker compose exec backend npx prisma migrate deploy
-docker compose exec backend npx prisma db seed
+docker compose exec backend pnpm --filter api exec prisma migrate deploy
+docker compose exec backend pnpm --filter api exec prisma db seed
 ```
 
 See [docs/operations.md](docs/operations.md) for full details on the local stack, Docker commands, and production deployment.

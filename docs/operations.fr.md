@@ -43,13 +43,14 @@ pnpm install
 # Copier les fichiers d'environnement
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
+pnpm --filter api exec prisma generate
 
 # Demarrer la stack complete (backend · frontend · base de donnees)
 docker compose up -d
 
 # Appliquer les migrations et peupler la base de donnees
-docker compose exec backend npx prisma migrate deploy
-docker compose exec backend npx prisma db seed
+docker compose exec backend pnpm --filter api exec prisma migrate deploy
+docker compose exec backend pnpm --filter api exec prisma db seed
 ```
 
 L'application est accessible :

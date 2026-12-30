@@ -7,17 +7,17 @@
 > *Collaborative platform for solving puzzle collections asynchronously: shared collections, per-collection roles, notes and immutable attempts, GPX and CSV import. Fastify and TypeScript API, PostgreSQL with Prisma, Vue.js frontend.*
 
 ![Node.js](https://img.shields.io/badge/Node.js-26-5FA04E?logo=nodedotjs&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
 ![Vue.js](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vuedotjs&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
-[![CI](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/ci.yml/badge.svg)](https://github.com/MarvinLeRouge/HiveMind/actions)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+[![CI](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/ci.yml/badge.svg)](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/ci.yml)
 [![Backend coverage](https://img.shields.io/codecov/c/github/MarvinLeRouge/HiveMind?flag=backend&label=backend&logo=codecov)](https://app.codecov.io/gh/MarvinLeRouge/HiveMind)
 [![Frontend coverage](https://img.shields.io/codecov/c/github/MarvinLeRouge/HiveMind?flag=frontend&label=frontend&logo=codecov)](https://app.codecov.io/gh/MarvinLeRouge/HiveMind)
 [![License](https://img.shields.io/github/license/MarvinLeRouge/HiveMind?cacheSeconds=3600)](LICENSE)
 
-## Concept
+## 💡 Concept
 
 Puzzle collections are hard to solve alone. HiveMind makes it simple for a team to tackle them together - tracking who is working on what, recording notes and tested solutions, and progressing toward a final answer.
 
@@ -27,11 +27,11 @@ Each **Collection** contains **Puzzles**. Each puzzle can carry free-text **Note
 
 ---
 
-## Key figures
+## 📊 Key figures
 
 | Metric | Value |
 |--------|-------|
-| API endpoints | 43 (auth, templates, collections, invitations, puzzles, notes, attempts, import) |
+| API endpoints | 48 (auth, templates, collections, invitations, puzzles, notes, attempts, import) |
 | Backend test coverage | >= 97 % |
 | Frontend test coverage | >= 92 % |
 | Languages | EN, FR (per-user preference) |
@@ -39,7 +39,7 @@ Each **Collection** contains **Puzzles**. Each puzzle can carry free-text **Note
 
 ---
 
-## Features
+## 🎯 Features
 
 - **Collections** - create and name a puzzle collection, configure which fields are active
 - **Puzzles** - add puzzles with optional metadata: coordinates, difficulty/terrain ratings, hint, spoiler, custom fields
@@ -59,23 +59,23 @@ Each **Collection** contains **Puzzles**. Each puzzle can carry free-text **Note
 
 ---
 
-## Tech stack
+## 🧱 Tech stack
 
 | Layer | Technology | |
 |-------|------------|--|
 | Package manager | pnpm workspaces | [![pnpm](https://img.shields.io/badge/pnpm-9-f69220?logo=pnpm)](https://pnpm.io) |
 | Runtime | Node.js 26 LTS | [![Node.js](https://img.shields.io/badge/node-26%20LTS-brightgreen?logo=node.js)](https://nodejs.org) |
 | Backend | Fastify 5 + TypeScript | [![Fastify](https://img.shields.io/badge/fastify-5-black?logo=fastify)](https://fastify.dev) |
-| Validation | Zod + fastify-type-provider-zod | [![Zod](https://img.shields.io/badge/zod-3-3e67b1)](https://zod.dev) |
+| Validation | Zod + fastify-type-provider-zod | [![Zod](https://img.shields.io/badge/zod-4-3e67b1)](https://zod.dev) |
 | ORM | Prisma 7 | [![Prisma](https://img.shields.io/badge/prisma-7-2d3748?logo=prisma)](https://prisma.io) |
 | Database | PostgreSQL 16 | [![PostgreSQL](https://img.shields.io/badge/postgresql-16-336791?logo=postgresql)](https://www.postgresql.org) |
 | Auth | JWT + httpOnly cookie | |
 | API docs | @fastify/swagger + Swagger UI | |
 | Frontend | Vue 3 + Vite + Vue Router + Pinia | [![Vue.js](https://img.shields.io/badge/vue-3-42b883?logo=vue.js)](https://vuejs.org) |
 | UI | Tailwind CSS + shadcn-vue | [![Tailwind](https://img.shields.io/badge/tailwind-4-38bdf8?logo=tailwindcss)](https://tailwindcss.com) |
-| i18n | vue-i18n v9 (EN + FR) | |
+| i18n | vue-i18n v11 (EN + FR) | |
 | HTTP client | ofetch | |
-| Backend tests | Vitest + fastify.inject() | [![Vitest](https://img.shields.io/badge/vitest-3-6e9f18?logo=vitest)](https://vitest.dev) |
+| Backend tests | Vitest + fastify.inject() | [![Vitest](https://img.shields.io/badge/vitest-5-6e9f18?logo=vitest)](https://vitest.dev) |
 | Frontend tests | Vitest + Vue Test Utils | |
 | E2E tests | Playwright | [![Playwright](https://img.shields.io/badge/playwright-1-2ead33?logo=playwright)](https://playwright.dev) |
 | Linting | ESLint + Prettier | |
@@ -87,7 +87,50 @@ Each **Collection** contains **Puzzles**. Each puzzle can carry free-text **Note
 
 ---
 
-## Documentation
+## 🏗️ Architecture
+
+pnpm monorepo with two applications and one shared package:
+
+```
+apps/
+├── api/        # Fastify API: routes, controllers, services, repositories (Prisma)
+└── web/        # Vue.js app: pages, components, Pinia stores
+packages/
+└── shared/     # Zod schemas and TypeScript types used by both
+```
+
+Controllers stay thin, business logic lives in the services, and only the repositories access the database. See [docs/architecture.md](docs/architecture.md) for the full layout and the roles, and [docs/adr/](docs/adr/) for the design decisions.
+
+---
+
+## 🚀 Getting started
+
+**Prerequisites:** Node.js 26, pnpm 9+, Docker with Docker Compose, and a local Traefik reverse proxy with the `/etc/hosts` entry described in [docs/operations.md](docs/operations.md#local-development).
+
+```bash
+git clone https://github.com/MarvinLeRouge/HiveMind.git && cd HiveMind
+pnpm install
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+pnpm --filter api exec prisma generate
+docker compose up -d
+docker compose exec backend pnpm --filter api exec prisma migrate deploy
+docker compose exec backend pnpm --filter api exec prisma db seed
+```
+
+The web interface is available at `http://hivemind.marvinlerouge.local` and the API at `http://hivemind.marvinlerouge.local/api`. Sign in with the admin account defined in `apps/api/.env` (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`).
+
+To run the tests, see [docs/testing.md](docs/testing.md).
+
+---
+
+## 🗺️ Roadmap
+
+V1 (backend), V2 (frontend), V3 (quality and production) and the geolocation features are complete. See [docs/roadmap.md](docs/roadmap.md) for the full task list.
+
+---
+
+## 📚 Documentation
 
 | Document | Description |
 |----------|-------------|
@@ -98,7 +141,7 @@ Each **Collection** contains **Puzzles**. Each puzzle can carry free-text **Note
 | [User guide](docs/guides/user_guide.md) | Using HiveMind: collections, puzzles, notes, attempts, import |
 | [Testing](docs/testing.md) | Backend, frontend and E2E test setup and commands |
 | [Operations](docs/operations.md) | Local setup, Docker, CI/CD pipeline, deployment, backup |
-| [Roadmap](docs/roadmap.md) | Completed blocks from V1 to V3 |
+| [Roadmap](docs/roadmap.md) | Completed tasks, by version and section |
 | [Architecture Decision Records](docs/adr/) | Significant design decisions, English-only |
 | [Design system](docs/design-system.md) | OKLCH tokens, dark mode, accessibility patterns |
 | [Contributing](CONTRIBUTING.md) | How to contribute, branch and commit conventions |
@@ -107,7 +150,7 @@ Each **Collection** contains **Puzzles**. Each puzzle can carry free-text **Note
 
 ---
 
-## About
+## 📝 About
 
 HiveMind is a portfolio project built to explore and demonstrate full-stack development with a modern Node.js ecosystem: Fastify for a performant and type-safe API, Prisma for ergonomic database access, Vue 3 for a reactive frontend, and GitHub Actions for a production-grade CI/CD pipeline.
 
@@ -119,6 +162,12 @@ The project was designed with real-world use in mind - specifically collaborativ
 
 ---
 
-## License
+## 🤝 Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the branch and commit conventions, and the pull request checklist.
+
+---
+
+## 📋 License
 
 [MIT](LICENSE) - Jean Ceugniet
