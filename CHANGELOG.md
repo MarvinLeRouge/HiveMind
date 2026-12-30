@@ -172,6 +172,7 @@ Generated automatically from Conventional Commits history.
 - **github:** Adopt the standard pull request template (CHORE-011)
 - **deps:** Bump actions/setup-node
 - **deps:** Wait 7 days before proposing new versions (CHORE-012)
+- **deps:** Bump peter-evans/create-pull-request
 
 ### Documentation
 
