@@ -74,6 +74,7 @@ Generated automatically from Conventional Commits history.
 - **web:** Make rating inputs independent of the browser locale (FIX-010)
 - **web:** Keep editing puzzles with an off-step rating (FIX-010)
 - **web:** Submit the attempt form test through trigger (FIX-011)
+- **deps:** Patch vulnerable transitive dependencies
 
 ### Chores
 

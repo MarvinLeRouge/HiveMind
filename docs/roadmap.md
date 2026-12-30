@@ -88,6 +88,7 @@
 - [x] FIX-011 - Attempt form test submits through `trigger('submit')`: jsdom 31.3 follows the spec and never submits a form outside the document, so `requestSubmit()` broke the Dependabot npm update
 - [x] DOCS-004 - Align the README introduction with the other portfolio projects (language menu, title, tagline, stack and quality badges, Concept) and restore the missing accents of the French README
 - [x] DOCS-005 - Align the README sections with the other portfolio projects (names, order, one pictogram per section) and fix the local setup commands (Prisma client generation, project Prisma version)
+- [x] FIX-012 - Patch the vulnerable transitive dependencies (mysql2, minimatch, semver): overrides on mysql2, to drop when Prisma stops pinning 3.24.4, and on minimatch 10, to drop when editorconfig accepts minimatch 11
 
 ## Section 6 - Geolocation
 
