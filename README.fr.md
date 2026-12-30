@@ -7,17 +7,17 @@
 > *Plateforme collaborative de résolution asynchrone de collections d'énigmes : collections partagées, rôles par collection, notes et tentatives immuables, import GPX et CSV. API Fastify et TypeScript, PostgreSQL avec Prisma, frontend Vue.js.*
 
 ![Node.js](https://img.shields.io/badge/Node.js-26-5FA04E?logo=nodedotjs&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
 ![Vue.js](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vuedotjs&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
-[![CI](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/ci.yml/badge.svg)](https://github.com/MarvinLeRouge/HiveMind/actions)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+[![CI](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/ci.yml/badge.svg)](https://github.com/MarvinLeRouge/HiveMind/actions/workflows/ci.yml)
 [![Backend coverage](https://img.shields.io/codecov/c/github/MarvinLeRouge/HiveMind?flag=backend&label=backend&logo=codecov)](https://app.codecov.io/gh/MarvinLeRouge/HiveMind)
 [![Frontend coverage](https://img.shields.io/codecov/c/github/MarvinLeRouge/HiveMind?flag=frontend&label=frontend&logo=codecov)](https://app.codecov.io/gh/MarvinLeRouge/HiveMind)
 [![License](https://img.shields.io/github/license/MarvinLeRouge/HiveMind?cacheSeconds=3600)](LICENSE)
 
-## Concept
+## 💡 Concept
 
 Les collections d'énigmes sont difficiles à résoudre seul. HiveMind permet à une équipe de les attaquer ensemble - en suivant qui travaille sur quoi, en consignant les observations et les tentatives de solution, et en progressant vers une réponse finale.
 
@@ -27,11 +27,11 @@ Chaque **Collection** contient des **Puzzles**. Chaque puzzle peut recevoir des 
 
 ---
 
-## Chiffres clés
+## 📊 Chiffres clés
 
 | Métrique | Valeur |
 |----------|--------|
-| Endpoints API | 43 (auth, templates, collections, invitations, puzzles, notes, tentatives, import) |
+| Endpoints API | 48 (auth, templates, collections, invitations, puzzles, notes, tentatives, import) |
 | Couverture de tests backend | >= 97 % |
 | Couverture de tests frontend | >= 92 % |
 | Langues | FR, EN (préférence par utilisateur) |
@@ -39,7 +39,7 @@ Chaque **Collection** contient des **Puzzles**. Chaque puzzle peut recevoir des 
 
 ---
 
-## Fonctionnalités
+## 🎯 Fonctionnalités
 
 - **Collections** - créer et nommer une collection d'énigmes, configurer les champs actifs
 - **Puzzles** - ajouter des puzzles avec métadonnées optionnelles : coordonnées, difficulté/terrain, indice, spoiler, champs personnalisés
@@ -59,23 +59,23 @@ Chaque **Collection** contient des **Puzzles**. Chaque puzzle peut recevoir des 
 
 ---
 
-## Stack technique
+## 🧱 Stack technique
 
 | Couche | Technologie | |
 |--------|-------------|--|
 | Gestionnaire de paquets | pnpm workspaces | [![pnpm](https://img.shields.io/badge/pnpm-9-f69220?logo=pnpm)](https://pnpm.io) |
 | Runtime | Node.js 26 LTS | [![Node.js](https://img.shields.io/badge/node-26%20LTS-brightgreen?logo=node.js)](https://nodejs.org) |
 | Backend | Fastify 5 + TypeScript | [![Fastify](https://img.shields.io/badge/fastify-5-black?logo=fastify)](https://fastify.dev) |
-| Validation | Zod + fastify-type-provider-zod | [![Zod](https://img.shields.io/badge/zod-3-3e67b1)](https://zod.dev) |
+| Validation | Zod + fastify-type-provider-zod | [![Zod](https://img.shields.io/badge/zod-4-3e67b1)](https://zod.dev) |
 | ORM | Prisma 7 | [![Prisma](https://img.shields.io/badge/prisma-7-2d3748?logo=prisma)](https://prisma.io) |
 | Base de données | PostgreSQL 16 | [![PostgreSQL](https://img.shields.io/badge/postgresql-16-336791?logo=postgresql)](https://www.postgresql.org) |
 | Auth | JWT + cookie httpOnly | |
 | Docs API | @fastify/swagger + Swagger UI | |
 | Frontend | Vue 3 + Vite + Vue Router + Pinia | [![Vue.js](https://img.shields.io/badge/vue-3-42b883?logo=vue.js)](https://vuejs.org) |
 | UI | Tailwind CSS + shadcn-vue | [![Tailwind](https://img.shields.io/badge/tailwind-4-38bdf8?logo=tailwindcss)](https://tailwindcss.com) |
-| i18n | vue-i18n v9 (FR + EN) | |
+| i18n | vue-i18n v11 (FR + EN) | |
 | Client HTTP | ofetch | |
-| Tests backend | Vitest + fastify.inject() | [![Vitest](https://img.shields.io/badge/vitest-3-6e9f18?logo=vitest)](https://vitest.dev) |
+| Tests backend | Vitest + fastify.inject() | [![Vitest](https://img.shields.io/badge/vitest-5-6e9f18?logo=vitest)](https://vitest.dev) |
 | Tests frontend | Vitest + Vue Test Utils | |
 | Tests E2E | Playwright | [![Playwright](https://img.shields.io/badge/playwright-1-2ead33?logo=playwright)](https://playwright.dev) |
 | Linting | ESLint + Prettier | |
@@ -87,7 +87,50 @@ Chaque **Collection** contient des **Puzzles**. Chaque puzzle peut recevoir des 
 
 ---
 
-## Documentation
+## 🏗️ Architecture
+
+Monorepo pnpm avec deux applications et un package partagé :
+
+```
+apps/
+├── api/        # API Fastify : routes, controllers, services, repositories (Prisma)
+└── web/        # Application Vue.js : pages, composants, stores Pinia
+packages/
+└── shared/     # Schémas Zod et types TypeScript utilisés par les deux
+```
+
+Les controllers restent légers, la logique métier est dans les services, et seuls les repositories accèdent à la base de données. Voir [docs/architecture.fr.md](docs/architecture.fr.md) pour la structure complète et les rôles, et [docs/adr/](docs/adr/) pour les décisions de conception.
+
+---
+
+## 🚀 Démarrage
+
+**Prérequis :** Node.js 26, pnpm 9+, Docker avec Docker Compose, et un reverse proxy Traefik local avec l'entrée `/etc/hosts` décrite dans [docs/operations.fr.md](docs/operations.fr.md#developpement-local).
+
+```bash
+git clone https://github.com/MarvinLeRouge/HiveMind.git && cd HiveMind
+pnpm install
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+pnpm --filter api exec prisma generate
+docker compose up -d
+docker compose exec backend pnpm --filter api exec prisma migrate deploy
+docker compose exec backend pnpm --filter api exec prisma db seed
+```
+
+L'interface web est disponible sur `http://hivemind.marvinlerouge.local` et l'API sur `http://hivemind.marvinlerouge.local/api`. Connectez-vous avec le compte admin défini dans `apps/api/.env` (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`).
+
+Pour lancer les tests, voir [docs/testing.fr.md](docs/testing.fr.md).
+
+---
+
+## 🗺️ Feuille de route
+
+La V1 (backend), la V2 (frontend), la V3 (qualité et production) et les fonctionnalités de géolocalisation sont terminées. Voir [docs/roadmap.fr.md](docs/roadmap.fr.md) pour la liste complète des tâches.
+
+---
+
+## 📚 Documentation
 
 | Document | Description |
 |----------|-------------|
@@ -98,7 +141,7 @@ Chaque **Collection** contient des **Puzzles**. Chaque puzzle peut recevoir des 
 | [Guide utilisateur](docs/guides/user_guide.fr.md) | Utiliser HiveMind : collections, puzzles, notes, tentatives, import |
 | [Tests](docs/testing.fr.md) | Configuration et commandes des tests backend, frontend et E2E |
 | [Opérations](docs/operations.fr.md) | Installation locale, Docker, pipeline CI/CD, déploiement, sauvegarde |
-| [Feuille de route](docs/roadmap.fr.md) | Blocs complétés de V1 à V3 |
+| [Feuille de route](docs/roadmap.fr.md) | Tâches terminées, par version et par section |
 | [Architecture Decision Records](docs/adr/) | Décisions de conception significatives, en anglais uniquement |
 | [Design system](docs/design-system.fr.md) | Tokens OKLCH, dark mode, patterns d'accessibilité |
 | [Contribuer](docs/i18n/fr/CONTRIBUTING.fr.md) | Comment contribuer, conventions de branches et commits |
@@ -107,7 +150,7 @@ Chaque **Collection** contient des **Puzzles**. Chaque puzzle peut recevoir des 
 
 ---
 
-## À propos
+## 📝 À propos
 
 HiveMind est un projet portfolio conçu pour explorer et démontrer le développement full-stack avec un écosystème Node.js moderne : Fastify pour une API performante et fortement typée, Prisma pour un accès ergonomique à la base de données, Vue 3 pour un frontend réactif, et GitHub Actions pour un pipeline CI/CD de qualité production.
 
@@ -119,6 +162,12 @@ Le projet a été conçu avec un usage réel en tête - spécifiquement les sér
 
 ---
 
-## Licence
+## 🤝 Contribuer
+
+Voir [CONTRIBUTING.fr.md](docs/i18n/fr/CONTRIBUTING.fr.md) pour l'installation, les conventions de branches et de commits, et la checklist des pull requests.
+
+---
+
+## 📋 Licence
 
 [MIT](LICENSE) - Jean Ceugniet
